@@ -1,6 +1,6 @@
 {
     "name": "react-highlight-search",
-    "version": "2.0.2",
+    "version": "3.0.0",
     "description": "Text highlight with deep search through DOM elements.",
     "keywords": [
         "react",
@@ -15,6 +15,8 @@
         "mark",
         "find",
         "find-in-page",
+        "search-navigation",
+        "css-highlight-api",
         "multi-term",
         "typescript",
         "react-component"
@@ -30,6 +32,11 @@
     "main": "dist/index.cjs.js",
     "module": "dist/index.esm.mjs",
     "types": "dist/index.d.ts",
+    "files": [
+        "dist/index.cjs.js",
+        "dist/index.esm.mjs",
+        "dist/index.d.ts"
+    ],
     "scripts": {
         "test": "vitest run",
         "build": "rollup -c --environment NODE_ENV:development --bundleConfigAsCjs",

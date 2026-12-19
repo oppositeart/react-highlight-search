@@ -131,20 +131,20 @@ ul {
     margin: 2px 8px;
 }
 
-.match-navigator {
+.search-bar {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     margin-bottom: 20px;
 }
-.match-navigator button {
+.search-bar button {
     padding: 5px 12px;
     border: 1px solid #888;
     border-radius: 3px;
     background-color: #fff;
     cursor: pointer;
 }
-.match-navigator button:disabled {
+.search-bar button:disabled {
     cursor: default;
     opacity: 0.5;
 }
@@ -153,8 +153,49 @@ ul {
     text-align: center;
 }
 
-.hlsearch-span-el.active-match {
-    background-color: rgb(255, 170, 0);
+.control-box select,
+.control-box input[type="number"] {
+    margin: 2px 8px;
+    width: 90px;
+}
+
+.accordion-section {
+    border-bottom: 1px solid #ddd;
+}
+.accordion-header {
+    width: 100%;
+    padding: 8px 4px;
+    border: none;
+    background: none;
+    text-align: left;
+    font: inherit;
+    font-weight: bold;
+    cursor: pointer;
+}
+.accordion-body {
+    margin: 0 0 10px;
+}
+
+.tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid #888;
+}
+.tab {
+    padding: 6px 12px;
+    border: 1px solid #888;
+    border-bottom: none;
+    border-radius: 3px 3px 0 0;
+    background-color: #f4f4f4;
+    font: inherit;
+    cursor: pointer;
+}
+.tab[aria-selected="true"] {
+    background-color: #fff;
+    font-weight: bold;
+}
+.tab-panel {
+    padding: 10px 4px;
 }
 
 .code-block {

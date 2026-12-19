@@ -18,29 +18,55 @@ const meta = {
         },
         ignoreCase: {
             control: "boolean",
-            description: "Ignore case sensitive of the search string.",
+            description: "Ignore letter case when matching.",
         },
         searchMinLength: {
             control: { type: "number", min: 1 },
+            description: "Minimum length of a term before it is searched.",
+        },
+        matchAcrossElements: {
+            control: "inline-radio",
+            options: ["always", "inline", "never"],
             description:
-                "The minimum length of text required to start the search.",
+                "Whether a match can cross element boundaries: always, only within inline elements, or never.",
+        },
+        wordMatch: {
+            control: "inline-radio",
+            options: ["anywhere", "wordStart", "word"],
+            description:
+                "Match anywhere, only from the start of a word, or only whole words.",
+        },
+        renderer: {
+            control: "inline-radio",
+            options: ["span", "highlight"],
+            description:
+                '"span" wraps matches in <span> elements; "highlight" uses the CSS Custom Highlight API and does not change the DOM.',
+        },
+        debounceMs: {
+            control: { type: "number", min: 0, step: 100 },
+            description: "Wait this long after the last change of the terms.",
+        },
+        ignoreSelector: {
+            control: "text",
+            description: "Subtrees matching this selector are not searched.",
         },
         spanClassName: {
             control: "text",
             description:
-                "Class name applied to the <span> elements added to the DOM for highlighting text.",
+                "Class name of the highlight <span> elements (highlight name with renderer highlight).",
         },
-        index: {
-            control: "number",
-            description: "Index value returned in the onMatchData callback.",
+        groupId: {
+            control: "text",
+            description:
+                "Identifies this wrapper in the results (`match.groupId`, `byGroup`).",
+        },
+        as: {
+            control: "text",
+            description: "The element the wrapper renders. Default `div`.",
         },
         onMatchData: {
             description:
-                "Callback with `{ wrapperIndex, matchesFound, spanElements }` after each search.",
-        },
-        setTriggerSearch: {
-            control: false,
-            description: "The function to trigger search manually.",
+                "Called once per search with `{ total, matches, byGroup, current }`.",
         },
         children: {
             control: false,
@@ -57,7 +83,6 @@ type Story = StoryObj<typeof meta>;
 
 export const Primary: Story = {
     args: {
-        index: 0,
         searchString: "Hello",
         children: <div>Hello World!</div>,
     },
@@ -95,6 +120,38 @@ export const NestedElements: Story = {
         children: (
             <div>
                 The <b>quick</b> <i>brown</i> fox jumps over the lazy dog.
+            </div>
+        ),
+    },
+};
+
+export const WholeWords: Story = {
+    args: {
+        searchString: "view",
+        wordMatch: "word",
+        children: <div>View Agents, preview, overview, View</div>,
+    },
+};
+
+export const HighlightRenderer: Story = {
+    args: {
+        searchString: "World",
+        renderer: "highlight",
+        children: (
+            <div style={{ display: "flex", gap: 8 }}>
+                Hello World, the DOM stays untouched.
+            </div>
+        ),
+    },
+};
+
+export const ExcludedContent: Story = {
+    args: {
+        searchString: "found",
+        children: (
+            <div>
+                <p>Searchable: found</p>
+                <p data-hlsearch-ignore="">Ignored: found</p>
             </div>
         ),
     },
