@@ -1,0 +1,115 @@
+import { RawMatch } from "./findMatches";
+import { TextChunk } from "./textModel";
+
+export const TERM_CLASS_PREFIX = "hlsearch-term-";
+
+export type Highlighted = {
+    term: string;
+    termIndex: number;
+    text: string;
+    range: Range;
+    spans: HTMLSpanElement[];
+};
+
+export type HighlightResult = {
+    highlighted: Highlighted[];
+    // Removes the highlights. Text nodes React changed meanwhile keep their text.
+    restore(changedNodes?: Set<Node>): void;
+};
+
+type Piece = { start: number; end: number; match: number };
+
+type ChangedNode = { node: Text; originText: string; inserted: Node[] };
+
+// Wraps every match in spans. New nodes are inserted before the original
+// text node, which stays in place holding the text after the last match,
+// so React can still update, move or remove the node it rendered.
+export const applyHighlight = (
+    chunks: TextChunk[],
+    matches: RawMatch[],
+    spanClassName: string,
+): HighlightResult => {
+    // Match pieces per text node, in text order
+    const pieces = new Map<Text, Piece[]>();
+
+    matches.forEach((match, index) => {
+        chunks[match.chunk].segments.forEach(({ node, start, end }) => {
+            if (match.start < end && match.end > start) {
+                const list = pieces.get(node) || [];
+                list.push({
+                    start: Math.max(match.start, start) - start,
+                    end: Math.min(match.end, end) - start,
+                    match: index,
+                });
+                pieces.set(node, list);
+            }
+        });
+    });
+
+    const spansByMatch: HTMLSpanElement[][] = matches.map(() => []);
+    const changed: ChangedNode[] = [];
+
+    pieces.forEach((list, node) => {
+        const parent = node.parentNode;
+        const originText = node.data;
+        const inserted: Node[] = [];
+        let last = 0;
+
+        if (!parent) {
+            return;
+        }
+
+        list.forEach(({ start, end, match }) => {
+            if (start > last) {
+                const before = document.createTextNode(
+                    originText.slice(last, start),
+                );
+                parent.insertBefore(before, node);
+                inserted.push(before);
+            }
+
+            const span = document.createElement("span");
+            if (spanClassName) {
+                span.classList.add(spanClassName);
+            }
+            span.classList.add(TERM_CLASS_PREFIX + matches[match].termIndex);
+            span.appendChild(
+                document.createTextNode(originText.slice(start, end)),
+            );
+            parent.insertBefore(span, node);
+            inserted.push(span);
+            spansByMatch[match].push(span);
+
+            last = end;
+        });
+
+        node.data = originText.slice(last);
+        changed.push({ node, originText, inserted });
+    });
+
+    const highlighted = matches.map(({ term, termIndex, text }, index) => {
+        const spans = spansByMatch[index];
+        const range = document.createRange();
+        const first = spans[0].firstChild as Text;
+        const lastText = spans[spans.length - 1].firstChild as Text;
+
+        range.setStart(first, 0);
+        range.setEnd(lastText, lastText.length);
+
+        return { term, termIndex, text, range, spans };
+    });
+
+    const restore = (changedNodes?: Set<Node>) => {
+        changed.forEach(({ node, originText, inserted }) => {
+            inserted.forEach(child => {
+                child.parentNode?.removeChild(child);
+            });
+            if (!changedNodes?.has(node)) {
+                node.data = originText;
+            }
+        });
+        changed.length = 0;
+    };
+
+    return { highlighted, restore };
+};

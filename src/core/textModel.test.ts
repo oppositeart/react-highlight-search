@@ -1,27 +1,14 @@
-import { afterEach, describe, expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 
+import { setupHtml as setup } from "../test/dom";
 import { MatchAcrossElements } from "../types";
 import { buildTextModel } from "./textModel";
-
-const containers: HTMLElement[] = [];
-
-const setup = (html: string) => {
-    const root = document.createElement("div");
-    root.innerHTML = html;
-    document.body.appendChild(root);
-    containers.push(root);
-    return root;
-};
 
 const texts = (
     html: string,
     mode: MatchAcrossElements,
     ignoreSelector = "[data-hlsearch-ignore]",
 ) => buildTextModel(setup(html), { mode, ignoreSelector }).map(c => c.text);
-
-afterEach(() => {
-    containers.splice(0).forEach(c => c.remove());
-});
 
 describe("buildTextModel", () => {
     test("always joins everything", () => {
