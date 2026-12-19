@@ -1,0 +1,380 @@
+import React, { createRef, useState } from "react";
+import { act, cleanup, render } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+
+import { useHighlightSearch } from "../hooks/useHighlightSearch";
+import { HighlightSearchProviderHandle, Match, SearchResult } from "../types";
+import HighlightSearchProvider from "./HighlightSearchProvider";
+import HighlightSearchWrapper from "./HighlightSearchWrapper";
+
+let scrollSpy: ReturnType<typeof vi.spyOn>;
+let log: string[];
+
+beforeEach(() => {
+    log = [];
+    scrollSpy = vi
+        .spyOn(Element.prototype, "scrollIntoView")
+        .mockImplementation(function (this: Element) {
+            log.push("scroll:" + this.textContent);
+        });
+});
+
+afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+});
+
+const lastCall = (spy: ReturnType<typeof vi.fn>): SearchResult =>
+    spy.mock.calls[spy.mock.calls.length - 1][0];
+
+const nextFrame = () =>
+    act(
+        () =>
+            new Promise<void>(resolve =>
+                requestAnimationFrame(() =>
+                    requestAnimationFrame(() => resolve()),
+                ),
+            ),
+    );
+
+const renderAsync = async (ui: React.ReactElement) => {
+    let view!: ReturnType<typeof render>;
+    await act(async () => {
+        view = render(ui);
+    });
+    return {
+        ...view,
+        rerender: async (next: React.ReactElement) => {
+            await act(async () => {
+                view.rerender(next);
+            });
+        },
+    };
+};
+
+const call = async (fn: () => void) => {
+    await act(async () => {
+        fn();
+    });
+};
+
+// Shows the hook's state as text, outside the searched content
+let hookValue: ReturnType<typeof useHighlightSearch>;
+const Status = () => {
+    hookValue = useHighlightSearch();
+    return null;
+};
+
+const activeTexts = (container: HTMLElement) =>
+    Array.from(container.querySelectorAll(".hlsearch-span-el--active")).map(
+        s => s.textContent,
+    );
+
+describe("navigation", () => {
+    test("current starts at 0 on new terms, -1 with no matches", async () => {
+        const ref = createRef<HighlightSearchProviderHandle>();
+        const view = (term: string) => (
+            <HighlightSearchProvider ref={ref} searchString={term}>
+                <Status />
+                <HighlightSearchWrapper>
+                    <p>x x x xy</p>
+                </HighlightSearchWrapper>
+            </HighlightSearchProvider>
+        );
+        const { rerender } = await renderAsync(view("x"));
+        expect(hookValue.total).toBe(4);
+        expect(hookValue.current).toBe(0);
+
+        await call(() => ref.current!.goTo(2));
+        expect(hookValue.current).toBe(2);
+
+        await rerender(view("xy"));
+        expect(hookValue.total).toBe(1);
+        expect(hookValue.current).toBe(0);
+
+        await rerender(view("zzz"));
+        expect(hookValue.total).toBe(0);
+        expect(hookValue.current).toBe(-1);
+    });
+
+    test("next/prev wrap around, goTo out of range is ignored", async () => {
+        const ref = createRef<HighlightSearchProviderHandle>();
+        await renderAsync(
+            <HighlightSearchProvider ref={ref} searchString="x">
+                <Status />
+                <HighlightSearchWrapper>
+                    <p>x x x</p>
+                </HighlightSearchWrapper>
+            </HighlightSearchProvider>,
+        );
+        await call(() => ref.current!.prev());
+        expect(hookValue.current).toBe(2);
+        await call(() => ref.current!.next());
+        expect(hookValue.current).toBe(0);
+        await call(() => ref.current!.goTo(5));
+        expect(hookValue.current).toBe(0);
+        await call(() => ref.current!.goTo(-1));
+        expect(hookValue.current).toBe(0);
+        await call(() => hookValue.goTo(1));
+        expect(hookValue.current).toBe(1);
+        await call(() => hookValue.next());
+        expect(hookValue.current).toBe(2);
+        await call(() => hookValue.prev());
+        expect(hookValue.current).toBe(1);
+    });
+
+    test("active spans get activeClassName, previous lose it", async () => {
+        const ref = createRef<HighlightSearchProviderHandle>();
+        const { container } = await renderAsync(
+            <HighlightSearchProvider ref={ref} searchString="lo Wo">
+                <HighlightSearchWrapper>
+                    <p>
+                        Hello <b>World</b>
+                    </p>
+                    <p>
+                        Hello <b>World</b>
+                    </p>
+                </HighlightSearchWrapper>
+            </HighlightSearchProvider>,
+        );
+        expect(activeTexts(container)).toEqual(["lo ", "Wo"]);
+        const first = container.querySelectorAll(".hlsearch-span-el")[0];
+        expect(first.classList.contains("hlsearch-span-el--active")).toBe(true);
+
+        await call(() => ref.current!.next());
+
+        expect(activeTexts(container)).toEqual(["lo ", "Wo"]);
+        expect(first.classList.contains("hlsearch-span-el--active")).toBe(
+            false,
+        );
+        expect(
+            container
+                .querySelectorAll(".hlsearch-span-el")[2]
+                .classList.contains("hlsearch-span-el--active"),
+        ).toBe(true);
+    });
+
+    test("custom activeClassName", async () => {
+        const { container } = await renderAsync(
+            <HighlightSearchProvider searchString="b" activeClassName="cur">
+                <HighlightSearchWrapper>
+                    <p>abc</p>
+                </HighlightSearchWrapper>
+            </HighlightSearchProvider>,
+        );
+        expect(container.querySelector(".cur")!.textContent).toBe("b");
+    });
+
+    test("onActiveChange fires before scroll, scroll waits for the app", async () => {
+        const ref = createRef<HighlightSearchProviderHandle>();
+        const App = () => {
+            const [open, setOpen] = useState<string | number>("a");
+            return (
+                <HighlightSearchProvider
+                    ref={ref}
+                    searchString="x"
+                    onActiveChange={(match: Match | null) => {
+                        log.push("active:" + match?.groupId);
+                        if (match) {
+                            setOpen(match.groupId);
+                        }
+                    }}
+                >
+                    <HighlightSearchWrapper groupId="a" hidden={open !== "a"}>
+                        <p>x in a</p>
+                    </HighlightSearchWrapper>
+                    <HighlightSearchWrapper groupId="b" hidden={open !== "b"}>
+                        <p>x in b</p>
+                    </HighlightSearchWrapper>
+                </HighlightSearchProvider>
+            );
+        };
+        await renderAsync(<App />);
+        await nextFrame();
+        expect(log).toEqual(["active:a", "scroll:x"]);
+        log.length = 0;
+        scrollSpy.mockClear();
+
+        await call(() => ref.current!.next());
+        await nextFrame();
+
+        expect(log).toEqual(["active:b", "scroll:x"]);
+        expect(scrollSpy).toHaveBeenCalledTimes(1);
+        expect(scrollSpy).toHaveBeenCalledWith({ block: "nearest" });
+    });
+
+    test("no scroll when the match stays hidden", async () => {
+        const ref = createRef<HighlightSearchProviderHandle>();
+        await renderAsync(
+            <HighlightSearchProvider ref={ref} searchString="x">
+                <HighlightSearchWrapper groupId="a">
+                    <p>x</p>
+                </HighlightSearchWrapper>
+                <HighlightSearchWrapper groupId="b" hidden>
+                    <p>x</p>
+                </HighlightSearchWrapper>
+            </HighlightSearchProvider>,
+        );
+        await nextFrame();
+        scrollSpy.mockClear();
+        await call(() => ref.current!.next());
+        await nextFrame();
+        expect(scrollSpy).not.toHaveBeenCalled();
+    });
+
+    test("scrollToActive={false} never scrolls", async () => {
+        const ref = createRef<HighlightSearchProviderHandle>();
+        await renderAsync(
+            <HighlightSearchProvider
+                ref={ref}
+                searchString="x"
+                scrollToActive={false}
+            >
+                <HighlightSearchWrapper>
+                    <p>x x</p>
+                </HighlightSearchWrapper>
+            </HighlightSearchProvider>,
+        );
+        await call(() => ref.current!.next());
+        await nextFrame();
+        expect(scrollSpy).not.toHaveBeenCalled();
+    });
+
+    test("custom scrollToActive options", async () => {
+        await renderAsync(
+            <HighlightSearchProvider
+                searchString="x"
+                scrollToActive={{ block: "center" }}
+            >
+                <HighlightSearchWrapper>
+                    <p>x</p>
+                </HighlightSearchWrapper>
+            </HighlightSearchProvider>,
+        );
+        await nextFrame();
+        expect(scrollSpy).toHaveBeenCalledWith({ block: "center" });
+    });
+
+    test("content rerun keeps current, clamped", async () => {
+        const ref = createRef<HighlightSearchProviderHandle>();
+        const onActiveChange = vi.fn();
+        const view = (text: string) => (
+            <HighlightSearchProvider
+                ref={ref}
+                searchString="x"
+                onActiveChange={onActiveChange}
+            >
+                <Status />
+                <HighlightSearchWrapper>
+                    <p>{text}</p>
+                </HighlightSearchWrapper>
+            </HighlightSearchProvider>
+        );
+        const { rerender, container } = await renderAsync(view("x x x"));
+        await call(() => ref.current!.goTo(2));
+        onActiveChange.mockClear();
+
+        await rerender(view("x x x x"));
+        expect(hookValue.total).toBe(4);
+        expect(hookValue.current).toBe(2);
+        expect(onActiveChange).not.toHaveBeenCalled();
+        expect(activeTexts(container)).toEqual(["x"]);
+        expect(
+            container
+                .querySelectorAll(".hlsearch-span-el")[2]
+                .classList.contains("hlsearch-span-el--active"),
+        ).toBe(true);
+
+        await rerender(view("x x"));
+        expect(hookValue.total).toBe(2);
+        expect(hookValue.current).toBe(1);
+        expect(onActiveChange).toHaveBeenCalledTimes(1);
+    });
+
+    test("active group unmounts", async () => {
+        const ref = createRef<HighlightSearchProviderHandle>();
+        const onActiveChange = vi.fn();
+        const onMatchData = vi.fn();
+        const view = (groups: string[]) => (
+            <HighlightSearchProvider
+                ref={ref}
+                searchString="x"
+                onActiveChange={onActiveChange}
+                onMatchData={onMatchData}
+            >
+                <Status />
+                {groups.map(id => (
+                    <HighlightSearchWrapper key={id} groupId={id}>
+                        <p>x</p>
+                    </HighlightSearchWrapper>
+                ))}
+            </HighlightSearchProvider>
+        );
+        const { rerender } = await renderAsync(view(["a", "b"]));
+        await call(() => ref.current!.goTo(1));
+        onActiveChange.mockClear();
+
+        await rerender(view(["a"]));
+        expect(hookValue.total).toBe(1);
+        expect(hookValue.current).toBe(0);
+        expect(lastCall(onMatchData).byGroup).toEqual({ a: 1 });
+        expect(onActiveChange).toHaveBeenCalledTimes(1);
+        expect(onActiveChange.mock.calls[0][0].groupId).toBe("a");
+
+        await rerender(view([]));
+        expect(hookValue.total).toBe(0);
+        expect(hookValue.current).toBe(-1);
+        expect(onActiveChange).toHaveBeenLastCalledWith(null);
+    });
+
+    test("hook outside provider throws", () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        expect(() => render(<Status />)).toThrow(/HighlightSearchProvider/);
+    });
+
+    test("wrapper onMatchData current is the index within its group", async () => {
+        const ref = createRef<HighlightSearchProviderHandle>();
+        const one = vi.fn();
+        const two = vi.fn();
+        const view = (text: string) => (
+            <HighlightSearchProvider ref={ref} searchString="x">
+                <HighlightSearchWrapper groupId="one" onMatchData={one}>
+                    <p>{text}</p>
+                </HighlightSearchWrapper>
+                <HighlightSearchWrapper groupId="two" onMatchData={two}>
+                    <p>x</p>
+                </HighlightSearchWrapper>
+            </HighlightSearchProvider>
+        );
+        const { rerender } = await renderAsync(view("x x"));
+        expect(lastCall(one).current).toBe(0);
+        expect(lastCall(two).current).toBe(-1);
+
+        await call(() => ref.current!.goTo(1));
+        await rerender(view("x x "));
+        expect(lastCall(one).current).toBe(1);
+    });
+
+    test("provider ref.refresh() reruns every group", async () => {
+        const ref = createRef<HighlightSearchProviderHandle>();
+        const onMatchData = vi.fn();
+        await renderAsync(
+            <HighlightSearchProvider
+                ref={ref}
+                searchString="x"
+                onMatchData={onMatchData}
+            >
+                <HighlightSearchWrapper>
+                    <p>x</p>
+                </HighlightSearchWrapper>
+                <HighlightSearchWrapper>
+                    <p>x</p>
+                </HighlightSearchWrapper>
+            </HighlightSearchProvider>,
+        );
+        onMatchData.mockClear();
+        await call(() => ref.current!.refresh());
+        expect(onMatchData).toHaveBeenCalledTimes(1);
+        expect(lastCall(onMatchData).total).toBe(2);
+    });
+});

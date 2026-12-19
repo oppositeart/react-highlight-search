@@ -2,13 +2,14 @@ import React, {
     forwardRef,
     useCallback,
     useEffect,
+    useImperativeHandle,
     useMemo,
     useRef,
     useState,
 } from "react";
 
 import { normalizeTerms } from "../core/findMatches";
-import { useDebouncedValue } from "../hooks";
+import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import {
     HighlightSearchProviderHandle,
     Match,
@@ -18,11 +19,13 @@ import {
 } from "../types";
 import {
     GroupEntry,
+    NavigationContext,
+    NavigationValue,
     RegistryContext,
     RegistryContextValue,
     SearchReason,
 } from "./context";
-import { GroupResult, toSearchResult } from "./results";
+import { GroupResult, toMatches, toSearchResult } from "./results";
 import { DEFAULT_SETTINGS, pickSettings } from "./settings";
 
 export type HighlightSearchProviderProps = Omit<
@@ -36,6 +39,9 @@ export type HighlightSearchProviderProps = Omit<
     onActiveChange?: (match: Match | null) => void;
     children?: React.ReactNode;
 };
+
+const DEFAULT_ACTIVE_CLASS_NAME = "hlsearch-span-el--active";
+const DEFAULT_SCROLL_OPTIONS: ScrollIntoViewOptions = { block: "nearest" };
 
 const EMPTY_RESULT: SearchResult = {
     total: 0,
@@ -58,8 +64,8 @@ const HighlightSearchProvider = forwardRef<
     HighlightSearchProviderProps
 >(function HighlightSearchProvider(props, ref) {
     const {
-        activeClassName,
-        scrollToActive,
+        activeClassName = DEFAULT_ACTIVE_CLASS_NAME,
+        scrollToActive = DEFAULT_SCROLL_OPTIONS,
         onMatchData,
         onActiveChange,
         children,
@@ -86,30 +92,95 @@ const HighlightSearchProvider = forwardRef<
         [settingsKey],
     );
 
-    const latest = useRef({ onMatchData });
-    latest.current = { onMatchData };
+    const latest = useRef({
+        onMatchData,
+        onActiveChange,
+        activeClassName,
+        scrollToActive,
+    });
+    latest.current = {
+        onMatchData,
+        onActiveChange,
+        activeClassName,
+        scrollToActive,
+    };
 
     const entriesRef = useRef(new Set<GroupEntry>());
     const resultsRef = useRef(new Map<GroupEntry, GroupResult>());
     const reportedRef = useRef(new Set<GroupEntry>());
-    const reasonsRef = useRef(new Set<SearchReason>());
+    const termsChangedRef = useRef(false);
+    const dirtyRef = useRef(false);
     const scheduledRef = useRef(false);
     const mountedRef = useRef(true);
 
     const [state, setState] = useState(EMPTY_RESULT);
     const stateRef = useRef(state);
+    const activeRef = useRef<Match | null>(null);
+    const activeSpansRef = useRef<{ spans: HTMLSpanElement[]; cls: string }>({
+        spans: [],
+        cls: "",
+    });
+
+    // Marks the active match and scrolls to it after the app had a chance
+    // to render what onActiveChange changed
+    const activate = useCallback((match: Match | null, changed: boolean) => {
+        const { activeClassName: cls, scrollToActive: scroll } = latest.current;
+        const previous = activeSpansRef.current;
+
+        if (previous.cls) {
+            previous.spans.forEach(span => span.classList.remove(previous.cls));
+        }
+        if (cls) {
+            match?.spans.forEach(span => span.classList.add(cls));
+        }
+        activeSpansRef.current = { spans: match?.spans || [], cls };
+        activeRef.current = match;
+
+        if (!changed) {
+            return;
+        }
+
+        latest.current.onActiveChange?.(match);
+
+        if (!match || scroll === false) {
+            return;
+        }
+
+        requestAnimationFrame(() => {
+            // A newer active match or a hidden one is not scrolled to
+            if (
+                !mountedRef.current ||
+                activeRef.current !== match ||
+                !match.range.getClientRects().length
+            ) {
+                return;
+            }
+            const target =
+                match.spans[0] || match.range.startContainer.parentElement;
+            target?.scrollIntoView(
+                scroll === true ? DEFAULT_SCROLL_OPTIONS : scroll,
+            );
+        });
+    }, []);
+
+    const commit = useCallback((next: SearchResult) => {
+        stateRef.current = next;
+        setState(next);
+    }, []);
 
     // Merges the results of all groups and reports them once per batch
     const flush = useCallback(() => {
         scheduledRef.current = false;
 
-        if (!mountedRef.current) {
+        if (!mountedRef.current || !dirtyRef.current) {
             return;
         }
 
         const reported = Array.from(reportedRef.current);
+        const termsChanged = termsChangedRef.current;
         reportedRef.current.clear();
-        reasonsRef.current.clear();
+        termsChangedRef.current = false;
+        dirtyRef.current = false;
 
         const groups = Array.from(entriesRef.current)
             .filter(entry => entry.element)
@@ -124,22 +195,57 @@ const HighlightSearchProvider = forwardRef<
 
         const merged = toSearchResult(groups, -1);
         merged.matches.sort(byRangeStart);
-        merged.current = merged.total ? 0 : -1;
 
-        stateRef.current = merged;
-        setState(merged);
+        // New terms start at the first match. Otherwise the active match
+        // keeps its place: the same match if it still exists (its group did
+        // not rerun), else the same index, clamped
+        const previous = stateRef.current;
+        const previousActive = activeRef.current;
+        const kept = previousActive
+            ? merged.matches.indexOf(previousActive)
+            : -1;
+
+        if (!merged.total) {
+            merged.current = -1;
+        } else if (termsChanged || previous.current < 0) {
+            merged.current = 0;
+        } else if (kept >= 0) {
+            merged.current = kept;
+        } else {
+            merged.current = Math.min(previous.current, merged.total - 1);
+        }
+
+        const active = merged.matches[merged.current] || null;
+        const changed =
+            (termsChanged && !!active) ||
+            (active
+                ? kept < 0 &&
+                  !(
+                      previousActive &&
+                      previousActive.groupId === active.groupId &&
+                      previous.current === merged.current
+                  )
+                : !!previousActive);
+
+        commit(merged);
+        activate(active, changed);
 
         reported.forEach(entry => {
             const group = resultsRef.current.get(entry);
             if (group && entriesRef.current.has(entry)) {
-                entry.notify(toSearchResult([group], -1));
+                const matches = toMatches(group);
+                const index = active
+                    ? matches.findIndex(m => m.range === active.range)
+                    : -1;
+                entry.notify(toSearchResult([group], index));
             }
         });
 
         latest.current.onMatchData?.(merged);
-    }, []);
+    }, [activate, commit]);
 
     const schedule = useCallback(() => {
+        dirtyRef.current = true;
         if (!scheduledRef.current) {
             scheduledRef.current = true;
             Promise.resolve().then(flush);
@@ -174,11 +280,55 @@ const HighlightSearchProvider = forwardRef<
             }
             resultsRef.current.set(entry, result);
             reportedRef.current.add(entry);
-            reasonsRef.current.add(reason);
+            if (reason === "settings") {
+                termsChangedRef.current = true;
+            }
             schedule();
         },
         [schedule],
     );
+
+    const goTo = useCallback(
+        (index: number) => {
+            const current = stateRef.current;
+
+            if (
+                !Number.isInteger(index) ||
+                index < 0 ||
+                index >= current.total ||
+                index === current.current
+            ) {
+                return;
+            }
+
+            commit({ ...current, current: index });
+            activate(current.matches[index], true);
+        },
+        [activate, commit],
+    );
+
+    const step = useCallback(
+        (delta: number) => {
+            const { total, current } = stateRef.current;
+            if (total) {
+                goTo((current + delta + total) % total);
+            }
+        },
+        [goTo],
+    );
+
+    const next = useCallback(() => step(1), [step]);
+    const prev = useCallback(() => step(-1), [step]);
+
+    // Reruns every group, e.g. after a change the MutationObserver can't see
+    const refresh = useCallback(() => {
+        entriesRef.current.forEach(entry => {
+            resultsRef.current.set(entry, entry.runSearch());
+            reportedRef.current.add(entry);
+        });
+        dirtyRef.current = true;
+        flush();
+    }, [flush]);
 
     useEffect(
         () => () => {
@@ -187,20 +337,28 @@ const HighlightSearchProvider = forwardRef<
         [],
     );
 
+    useImperativeHandle(ref, () => ({ next, prev, goTo, refresh }), [
+        next,
+        prev,
+        goTo,
+        refresh,
+    ]);
+
     const registry = useMemo<RegistryContextValue>(
         () => ({ settings, register, report }),
         [settings, register, report],
     );
 
-    // Navigation and the ref come with the next part
-    void ref;
-    void activeClassName;
-    void scrollToActive;
-    void onActiveChange;
+    const navigation = useMemo<NavigationValue>(
+        () => ({ ...state, next, prev, goTo, refresh }),
+        [state, next, prev, goTo, refresh],
+    );
 
     return (
         <RegistryContext.Provider value={registry}>
-            {children}
+            <NavigationContext.Provider value={navigation}>
+                {children}
+            </NavigationContext.Provider>
         </RegistryContext.Provider>
     );
 });
