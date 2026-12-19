@@ -1,6 +1,7 @@
 import React, {
     forwardRef,
     useCallback,
+    useContext,
     useEffect,
     useImperativeHandle,
     useRef,
@@ -16,6 +17,7 @@ import {
     SearchResult,
     SearchSettings,
 } from "../types";
+import { GroupEntry, RegistryContext, SearchReason } from "./context";
 import { GroupResult, toSearchResult } from "./results";
 import { resolveSettings, ResolvedSettings } from "./settings";
 
@@ -85,6 +87,7 @@ const HighlightSearchWrapper = forwardRef<
     } = props;
 
     const elementRef = useRef<HTMLElement>(null);
+    const registry = useContext(RegistryContext);
 
     const autoGroupId = useRef<number>();
     if (autoGroupId.current === undefined) {
@@ -92,7 +95,8 @@ const HighlightSearchWrapper = forwardRef<
     }
     const resolvedGroupId = groupId ?? autoGroupId.current;
 
-    const settings = resolveSettings({
+    // Inside a provider: provider settings, overridden by the wrapper's own
+    const settings = resolveSettings(registry?.settings || {}, {
         searchString,
         ignoreCase,
         searchMinLength,
@@ -105,11 +109,12 @@ const HighlightSearchWrapper = forwardRef<
     });
 
     // Terms compared by value, so a new array with the same terms
-    // on every render doesn't re-run the search
+    // on every render doesn't re-run the search.
+    // Only own terms are debounced here; inherited ones come debounced.
     const termsKey = JSON.stringify(settings.searchString);
     const appliedTermsKey = useDebouncedValue(
         termsKey,
-        settings.debounceMs,
+        searchString !== undefined ? settings.debounceMs : 0,
         normalizeTerms(settings.searchString, settings.searchMinLength)
             .length === 0,
     );
@@ -119,6 +124,7 @@ const HighlightSearchWrapper = forwardRef<
         searchString: JSON.parse(appliedTermsKey),
     };
     const searchKey = JSON.stringify([
+        resolvedGroupId,
         applied.searchString,
         applied.ignoreCase,
         applied.searchMinLength,
@@ -135,12 +141,14 @@ const HighlightSearchWrapper = forwardRef<
         searchKey,
         groupId: resolvedGroupId,
         onMatchData,
+        registry,
     });
     latest.current = {
         settings: applied,
         searchKey,
         groupId: resolvedGroupId,
         onMatchData,
+        registry,
     };
 
     const observerRef = useRef<MutationObserver>();
@@ -206,10 +214,41 @@ const HighlightSearchWrapper = forwardRef<
         };
     }, [restore]);
 
-    const searchAndReport = useCallback(() => {
-        const result = runSearch();
-        latest.current.onMatchData?.(toSearchResult([result], -1));
-    }, [runSearch]);
+    // What this wrapper registers with a provider
+    const entryRef = useRef<GroupEntry>();
+    if (!entryRef.current) {
+        entryRef.current = {
+            get groupId() {
+                return latest.current.groupId;
+            },
+            get element() {
+                return elementRef.current;
+            },
+            runSearch,
+            notify: result => latest.current.onMatchData?.(result),
+        };
+    }
+    const entry = entryRef.current;
+
+    const searchedRef = useRef(false);
+
+    const searchAndReport = useCallback(
+        (reason: SearchReason = "content") => {
+            const result = runSearch();
+            const provider = latest.current.registry;
+
+            if (provider) {
+                provider.report(entry, result, reason);
+            } else {
+                latest.current.onMatchData?.(toSearchResult([result], -1));
+            }
+        },
+        [runSearch, entry],
+    );
+
+    // Inside a provider: register before the first search
+    const register = registry?.register;
+    useEffect(() => register?.(entry), [register, entry]);
 
     // Re-run the search when the wrapped content changes
     useEffect(() => {
@@ -240,7 +279,7 @@ const HighlightSearchWrapper = forwardRef<
                 return;
             }
 
-            searchAndReport();
+            searchAndReport("content");
         });
 
         observer.observe(element, {
@@ -258,7 +297,8 @@ const HighlightSearchWrapper = forwardRef<
 
     // Search when the terms or the search settings change
     useEffect(() => {
-        searchAndReport();
+        searchAndReport(searchedRef.current ? "settings" : "mount");
+        searchedRef.current = true;
     }, [searchKey, searchAndReport]);
 
     // Remove the highlights on unmount
@@ -276,7 +316,7 @@ const HighlightSearchWrapper = forwardRef<
             get element() {
                 return elementRef.current;
             },
-            refresh: searchAndReport,
+            refresh: () => searchAndReport("content"),
         }),
         [searchAndReport],
     );

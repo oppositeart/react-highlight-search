@@ -15,7 +15,8 @@ export const toSearchResult = (
     const matches: Match[] = [];
 
     groups.forEach(group => {
-        byGroup[group.groupId] = group.highlighted.length;
+        byGroup[group.groupId] =
+            (byGroup[group.groupId] || 0) + group.highlighted.length;
         matches.push(...toMatches(group));
     });
 
