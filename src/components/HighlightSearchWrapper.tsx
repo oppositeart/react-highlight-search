@@ -9,6 +9,13 @@ import React, {
 
 import { findMatches, normalizeTerms } from "../core/findMatches";
 import { applyHighlight, HighlightResult } from "../core/highlight";
+import {
+    applyHighlightApi,
+    createHighlightLayer,
+    HighlightLayer,
+    supportsHighlightApi,
+    warnNoHighlightApi,
+} from "../core/highlightApi";
 import { buildTextModel, WRAPPER_ATTRIBUTE } from "../core/textModel";
 import { useDebouncedValue } from "../hooks";
 import {
@@ -153,6 +160,7 @@ const HighlightSearchWrapper = forwardRef<
 
     const observerRef = useRef<MutationObserver>();
     const highlightRef = useRef<HighlightResult>();
+    const layerRef = useRef<HighlightLayer>();
     const pendingRecordsRef = useRef<MutationRecord[]>([]);
     const searchedKeyRef = useRef<string>();
 
@@ -197,7 +205,21 @@ const HighlightSearchWrapper = forwardRef<
             wordMatch: s.wordMatch,
         });
 
-        if (matches.length) {
+        let useHighlightApi = s.renderer === "highlight";
+        if (useHighlightApi && !supportsHighlightApi()) {
+            warnNoHighlightApi();
+            useHighlightApi = false;
+        }
+
+        if (matches.length && useHighlightApi) {
+            layerRef.current = layerRef.current || createHighlightLayer();
+            highlightRef.current = applyHighlightApi(
+                layerRef.current,
+                chunks,
+                matches,
+                s.spanClassName,
+            );
+        } else if (matches.length) {
             highlightRef.current = applyHighlight(
                 chunks,
                 matches,

@@ -9,6 +9,12 @@ import React, {
 } from "react";
 
 import { normalizeTerms } from "../core/findMatches";
+import {
+    ACTIVE_PRIORITY,
+    createHighlightLayer,
+    HighlightLayer,
+    supportsHighlightApi,
+} from "../core/highlightApi";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import {
     HighlightSearchProviderHandle,
@@ -116,6 +122,8 @@ const HighlightSearchProvider = forwardRef<
     const [state, setState] = useState(EMPTY_RESULT);
     const stateRef = useRef(state);
     const activeRef = useRef<Match | null>(null);
+    // Active match of the "highlight" renderer, which has no spans
+    const activeLayerRef = useRef<HighlightLayer>();
     const activeSpansRef = useRef<{ spans: HTMLSpanElement[]; cls: string }>({
         spans: [],
         cls: "",
@@ -134,6 +142,13 @@ const HighlightSearchProvider = forwardRef<
             match?.spans.forEach(span => span.classList.add(cls));
         }
         activeSpansRef.current = { spans: match?.spans || [], cls };
+
+        activeLayerRef.current?.clear();
+        if (match && !match.spans.length && supportsHighlightApi()) {
+            activeLayerRef.current =
+                activeLayerRef.current || createHighlightLayer();
+            activeLayerRef.current.set(cls, [match.range], ACTIVE_PRIORITY);
+        }
         activeRef.current = match;
 
         if (!changed) {
@@ -333,6 +348,7 @@ const HighlightSearchProvider = forwardRef<
     useEffect(
         () => () => {
             mountedRef.current = false;
+            activeLayerRef.current?.clear();
         },
         [],
     );
