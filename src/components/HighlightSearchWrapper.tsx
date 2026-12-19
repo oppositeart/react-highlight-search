@@ -1,225 +1,249 @@
-import React, { memo, useCallback, useEffect, useRef } from "react";
+import React, {
+    forwardRef,
+    useCallback,
+    useEffect,
+    useImperativeHandle,
+    useRef,
+} from "react";
 
+import { findMatches, normalizeTerms } from "../core/findMatches";
+import { applyHighlight, HighlightResult } from "../core/highlight";
+import { buildTextModel, WRAPPER_ATTRIBUTE } from "../core/textModel";
+import { useDebouncedValue } from "../hooks";
 import {
-    ChangedNodeObjectType,
-    OnMatchDataType,
-    SearchStringType,
+    GroupId,
+    HighlightSearchWrapperHandle,
+    SearchResult,
+    SearchSettings,
 } from "../types";
-
-import {
-    addSpans,
-    escapeRegExp,
-    initMatchData,
-    restoreOriginNodes,
-    searchAcrossNodes,
-} from "../helpers";
+import { GroupResult, toSearchResult } from "./results";
+import { resolveSettings, ResolvedSettings } from "./settings";
 
 import "./styles.css";
 
-type PageSearchWrapperProps = {
-    searchString: SearchStringType;
-    setTriggerSearch?: React.Dispatch<
-        React.SetStateAction<((text: SearchStringType) => void) | undefined>
-    >;
-    searchMinLength?: number;
-    onMatchData?: OnMatchDataType;
-    children: React.ReactElement | JSX.Element;
-    spanClassName?: string;
-    ignoreCase?: boolean;
-    index?: number;
+export type HighlightSearchWrapperProps = SearchSettings & {
+    groupId?: GroupId;
+    as?: React.ElementType;
+    onMatchData?: (data: SearchResult) => void;
+    children?: React.ReactNode;
+} & Omit<React.HTMLAttributes<HTMLElement>, keyof SearchSettings | "children">;
+
+let lastAutoGroupId = 0;
+
+const closest = (element: Element, selector: string) => {
+    if (!selector) {
+        return null;
+    }
+    try {
+        return element.closest(selector);
+    } catch {
+        return null;
+    }
 };
 
-const SEARCH_MIN_LENGTH = 1;
+// A mutation is relevant when it happened in this wrapper's own content:
+// not inside an ignored subtree and not inside a nested wrapper
+const isRelevantRecord = (
+    record: MutationRecord,
+    root: HTMLElement,
+    ignoreSelector: string,
+) => {
+    const target = record.target;
+    const element =
+        target.nodeType === Node.ELEMENT_NODE
+            ? (target as Element)
+            : target.parentElement;
 
-const HighlightSearchWrapper = ({
-    searchString,
-    setTriggerSearch,
-    searchMinLength = SEARCH_MIN_LENGTH,
-    onMatchData,
-    children,
-    spanClassName = "hlsearch-span-el",
-    ignoreCase = true,
-    index = 0,
-}: PageSearchWrapperProps) => {
-    const ref = useRef<HTMLDivElement>(null);
+    if (!element || element.closest(`[${WRAPPER_ATTRIBUTE}]`) !== root) {
+        return false;
+    }
 
-    // Kept in a ref so back-to-back searches always restore the latest nodes
-    const originNodesRef = useRef<ChangedNodeObjectType[] | undefined>(undefined);
+    const ignored = closest(element, ignoreSelector);
 
-    const setOriginNodes = useCallback(
-        (changedNodesObject: ChangedNodeObjectType[] | undefined) => {
-            originNodesRef.current = changedNodesObject;
-        },
-        [],
-    );
+    return !ignored || ignored === root || !root.contains(ignored);
+};
 
-    // Latest callback in a ref, so an inline onMatchData doesn't re-run the search
-    const onMatchDataRef = useRef(onMatchData);
-    onMatchDataRef.current = onMatchData;
+const HighlightSearchWrapper = forwardRef<
+    HighlightSearchWrapperHandle,
+    HighlightSearchWrapperProps
+>(function HighlightSearchWrapper(props, ref) {
+    const {
+        searchString,
+        ignoreCase,
+        searchMinLength,
+        matchAcrossElements,
+        wordMatch,
+        renderer,
+        debounceMs,
+        ignoreSelector,
+        spanClassName,
+        groupId,
+        as = "div",
+        onMatchData,
+        children,
+        ...rest
+    } = props;
 
-    // Watches the wrapped DOM so highlights follow changes made by React
-    const observerRef = useRef<MutationObserver | undefined>(undefined);
-    const observedRecordsRef = useRef<MutationRecord[]>([]);
-    const lastSearchRef = useRef<SearchStringType | undefined>(undefined);
+    const elementRef = useRef<HTMLElement>(null);
 
-    const setMatchDataFn = useCallback(
-        (count: number, spanElements: HTMLSpanElement[] = []) => {
-            onMatchDataRef.current?.({
-                wrapperIndex: index,
-                matchesFound: count,
-                spanElements: count ? spanElements : null,
-            });
-        },
-        [index],
-    );
+    const autoGroupId = useRef<number>();
+    if (autoGroupId.current === undefined) {
+        autoGroupId.current = ++lastAutoGroupId;
+    }
+    const resolvedGroupId = groupId ?? autoGroupId.current;
 
-    const highlightText = useCallback(
-        (text: SearchStringType) => {
-            setMatchDataFn(0);
+    const settings = resolveSettings({
+        searchString,
+        ignoreCase,
+        searchMinLength,
+        matchAcrossElements,
+        wordMatch,
+        renderer,
+        debounceMs,
+        ignoreSelector,
+        spanClassName,
+    });
 
-            // Text nodes React has rewritten since the last search
-            const records = [
-                ...observedRecordsRef.current,
-                ...(observerRef.current?.takeRecords() || []),
-            ];
-            observedRecordsRef.current = [];
-
-            const externallyChangedNodes = new Set<Node>(
-                records
-                    .filter(({ type }) => type === "characterData")
-                    .map(({ target }) => target),
-            );
-
-            // Restore original Node elements before each search
-            restoreOriginNodes(originNodesRef.current, externallyChangedNodes);
-            setOriginNodes(undefined);
-
-            const minLength =
-                searchMinLength > 0 ? searchMinLength : SEARCH_MIN_LENGTH;
-
-            // Accept one term or several, skipping terms that are too short
-            const terms = (Array.isArray(text) ? text : [text]).filter(
-                term => typeof term === "string" && term.length >= minLength,
-            );
-
-            if (!terms.length) {
-                return;
-            }
-
-            const textNodes: ChildNode[] | undefined = [];
-
-            // Extract text from nodes
-            const extractText = (nodes: NodeListOf<ChildNode> | undefined) => {
-                nodes?.forEach(node => {
-                    if (node.nodeType === node.ELEMENT_NODE) {
-                        extractText(node.childNodes);
-                    } else if (node.nodeType === node.TEXT_NODE) {
-                        textNodes.push(node);
-                    }
-                });
-            };
-
-            extractText(ref.current?.childNodes);
-
-            if (!textNodes.length) {
-                return;
-            }
-
-            // Combine text to one string
-            let textCombined = "";
-
-            textNodes.forEach((node: ChildNode) => {
-                textCombined += node.textContent;
-            });
-
-            // Match the terms literally ("." or "(" are plain characters).
-            // Longer terms go first, so "cats" wins over "cat" at the same spot.
-            const pattern = Array.from(new Set(terms))
-                .sort((a, b) => b.length - a.length)
-                .map(escapeRegExp)
-                .join("|");
-            const regexp = new RegExp(pattern, ignoreCase ? "ig" : "g");
-            const matches = textCombined.matchAll(regexp);
-
-            let matchCount = 0;
-
-            const { matchData, matchDataController } = initMatchData();
-
-            // Iterate trough matches to make node map
-            for (const match of matches) {
-                if (match.index === undefined) {
-                    return;
-                }
-
-                matchCount++;
-
-                searchAcrossNodes(
-                    textNodes,
-                    match.index,
-                    match.index + match[0].length - 1,
-                    matchDataController,
-                );
-            }
-            // Add spans to selected nodes
-            const spanElements = addSpans(
-                matchData,
-                setOriginNodes,
-                spanClassName,
-            );
-
-            setMatchDataFn(matchCount, spanElements);
-        },
-        [
-            ignoreCase,
-            searchMinLength,
-            setMatchDataFn,
-            setOriginNodes,
-            spanClassName,
-        ],
-    );
-
-    const searchText = useCallback(
-        (text: SearchStringType) => {
-            lastSearchRef.current = text;
-            highlightText(text);
-            // Ignore DOM changes made by the search itself
-            observerRef.current?.takeRecords();
-        },
-        [highlightText],
-    );
-
-    const searchTextRef = useRef(searchText);
-    searchTextRef.current = searchText;
-
-    // Compare terms by value, so a new array with the same terms
+    // Terms compared by value, so a new array with the same terms
     // on every render doesn't re-run the search
-    const searchKey =
-        searchString === undefined ? undefined : JSON.stringify(searchString);
+    const termsKey = JSON.stringify(settings.searchString);
+    const appliedTermsKey = useDebouncedValue(
+        termsKey,
+        settings.debounceMs,
+        normalizeTerms(settings.searchString, settings.searchMinLength)
+            .length === 0,
+    );
 
-    // Run search if user input or search options are changed
-    useEffect(() => {
-        if (searchKey !== undefined) {
-            searchText(JSON.parse(searchKey));
+    const applied: ResolvedSettings = {
+        ...settings,
+        searchString: JSON.parse(appliedTermsKey),
+    };
+    const searchKey = JSON.stringify([
+        applied.searchString,
+        applied.ignoreCase,
+        applied.searchMinLength,
+        applied.matchAcrossElements,
+        applied.wordMatch,
+        applied.renderer,
+        applied.ignoreSelector,
+        applied.spanClassName,
+    ]);
+
+    // Latest values for callbacks that outlive a render
+    const latest = useRef({
+        settings: applied,
+        searchKey,
+        groupId: resolvedGroupId,
+        onMatchData,
+    });
+    latest.current = {
+        settings: applied,
+        searchKey,
+        groupId: resolvedGroupId,
+        onMatchData,
+    };
+
+    const observerRef = useRef<MutationObserver>();
+    const highlightRef = useRef<HighlightResult>();
+    const pendingRecordsRef = useRef<MutationRecord[]>([]);
+    const searchedKeyRef = useRef<string>();
+
+    const restore = useCallback(() => {
+        const records = [
+            ...pendingRecordsRef.current,
+            ...(observerRef.current?.takeRecords() || []),
+        ];
+        pendingRecordsRef.current = [];
+
+        // Text React has written since highlighting is newer, so keep it
+        const changedNodes = new Set<Node>(
+            records
+                .filter(({ type }) => type === "characterData")
+                .map(({ target }) => target),
+        );
+
+        highlightRef.current?.restore(changedNodes);
+        highlightRef.current = undefined;
+    }, []);
+
+    const runSearch = useCallback((): GroupResult => {
+        const { settings: s, searchKey: key, groupId: id } = latest.current;
+        const element = elementRef.current;
+
+        searchedKeyRef.current = key;
+        restore();
+
+        const terms = normalizeTerms(s.searchString, s.searchMinLength);
+
+        if (!element || !terms.length) {
+            return { groupId: id, highlighted: [] };
         }
-    }, [searchKey, searchText]);
 
-    // Re-run the last search when the wrapped content changes
+        const chunks = buildTextModel(element, {
+            mode: s.matchAcrossElements,
+            ignoreSelector: s.ignoreSelector,
+        });
+        const matches = findMatches(chunks, terms, {
+            ignoreCase: s.ignoreCase,
+            minLength: s.searchMinLength,
+            wordMatch: s.wordMatch,
+        });
+
+        if (matches.length) {
+            highlightRef.current = applyHighlight(
+                chunks,
+                matches,
+                s.spanClassName,
+            );
+        }
+
+        // Ignore DOM changes made by the search itself
+        observerRef.current?.takeRecords();
+
+        return {
+            groupId: id,
+            highlighted: highlightRef.current?.highlighted || [],
+        };
+    }, [restore]);
+
+    const searchAndReport = useCallback(() => {
+        const result = runSearch();
+        latest.current.onMatchData?.(toSearchResult([result], -1));
+    }, [runSearch]);
+
+    // Re-run the search when the wrapped content changes
     useEffect(() => {
-        const container = ref.current;
+        const element = elementRef.current;
 
-        if (!container || typeof MutationObserver === "undefined") {
-            return;
+        if (!element || typeof MutationObserver === "undefined") {
+            return undefined;
         }
 
         const observer = new MutationObserver(records => {
-            if (!lastSearchRef.current?.length && !originNodesRef.current) {
+            const { settings: s, searchKey: key } = latest.current;
+
+            const relevant = records.some(record =>
+                isRelevantRecord(record, element, s.ignoreSelector),
+            );
+            const active =
+                highlightRef.current ||
+                normalizeTerms(s.searchString, s.searchMinLength).length;
+
+            if (!relevant || !active) {
                 return;
             }
-            observedRecordsRef.current.push(...records);
-            searchTextRef.current(lastSearchRef.current || "");
+
+            pendingRecordsRef.current.push(...records);
+
+            // Settings changed too: the pending settings effect searches
+            if (key !== searchedKeyRef.current) {
+                return;
+            }
+
+            searchAndReport();
         });
 
-        observer.observe(container, {
+        observer.observe(element, {
             childList: true,
             characterData: true,
             subtree: true,
@@ -230,17 +254,38 @@ const HighlightSearchWrapper = ({
             observer.disconnect();
             observerRef.current = undefined;
         };
-    }, []);
+    }, [searchAndReport]);
 
+    // Search when the terms or the search settings change
     useEffect(() => {
-        setTriggerSearch?.(() => (text: SearchStringType) => searchText(text));
-    }, [setTriggerSearch, searchText]);
+        searchAndReport();
+    }, [searchKey, searchAndReport]);
 
-    return (
-        <div>
-            <div ref={ref}>{children}</div>
-        </div>
+    // Remove the highlights on unmount
+    useEffect(
+        () => () => {
+            highlightRef.current?.restore();
+            highlightRef.current = undefined;
+        },
+        [],
     );
-};
 
-export default memo(HighlightSearchWrapper);
+    useImperativeHandle(
+        ref,
+        () => ({
+            get element() {
+                return elementRef.current;
+            },
+            refresh: searchAndReport,
+        }),
+        [searchAndReport],
+    );
+
+    return React.createElement(
+        as,
+        { ...rest, ref: elementRef, [WRAPPER_ATTRIBUTE]: "" },
+        children,
+    );
+});
+
+export default HighlightSearchWrapper;

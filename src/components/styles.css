@@ -1,3 +1,7 @@
 .hlsearch-span-el {
     background-color: rgb(126, 201, 255);
 }
+
+.hlsearch-span-el--active {
+    background-color: rgb(255, 196, 61);
+}
