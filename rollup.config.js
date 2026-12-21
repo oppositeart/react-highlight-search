@@ -40,7 +40,11 @@ export default [
                     module: true,
                     toplevel: true,
                     unsafe_arrows: true,
-                    drop_console: !devMode,
+                    // Keep console.warn: development warnings are guarded
+                    // by process.env.NODE_ENV for the app's bundler
+                    pure_funcs: devMode
+                        ? []
+                        : ["console.log", "console.info", "console.debug"],
                     drop_debugger: !devMode,
                 },
             }),

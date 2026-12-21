@@ -15,6 +15,7 @@ import {
     HighlightLayer,
     supportsHighlightApi,
 } from "../core/highlightApi";
+import { warn } from "../core/warn";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import {
     HighlightSearchProviderHandle,
@@ -271,8 +272,8 @@ const HighlightSearchProvider = forwardRef<
         (entry: GroupEntry) => {
             entriesRef.current.forEach(other => {
                 if (other.groupId === entry.groupId) {
-                    console.warn(
-                        `react-highlight-search: duplicate groupId "${entry.groupId}" in one HighlightSearchProvider`,
+                    warn(
+                        `duplicate groupId "${entry.groupId}" in one HighlightSearchProvider`,
                     );
                 }
             });

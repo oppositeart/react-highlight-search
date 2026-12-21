@@ -1,6 +1,7 @@
 import { RawMatch, toRange } from "./findMatches";
 import { HighlightResult, TERM_CLASS_PREFIX } from "./highlight";
 import { TextChunk } from "./textModel";
+import { warn } from "./warn";
 
 // CSS Custom Highlight API: one registry per document (CSS.highlights).
 // Several providers or wrappers that use the same highlight name share one
@@ -102,8 +103,8 @@ let warned = false;
 export const warnNoHighlightApi = () => {
     if (!warned) {
         warned = true;
-        console.warn(
-            'react-highlight-search: CSS Custom Highlight API is not supported, renderer="highlight" falls back to "span"',
+        warn(
+            'CSS Custom Highlight API is not supported, renderer="highlight" falls back to "span"',
         );
     }
 };
