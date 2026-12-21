@@ -69,6 +69,10 @@ const startOf = (match: Match): [Node, number] =>
         ? [match.spans[0], 0]
         : [match.range.startContainer, match.range.startOffset];
 
+// Match objects are built anew for every result, but a match keeps its own
+// spans array until its group searches again, with any renderer
+const isSameMatch = (a: Match, b: Match) => a.spans === b.spans;
+
 const byStart = (a: Match, b: Match) => {
     const [nodeA, offsetA] = startOf(a);
     const [nodeB, offsetB] = startOf(b);
@@ -234,7 +238,7 @@ const HighlightSearchProvider = forwardRef<
         const previous = stateRef.current;
         const previousActive = activeRef.current;
         const kept = previousActive
-            ? merged.matches.indexOf(previousActive)
+            ? merged.matches.findIndex(m => isSameMatch(m, previousActive))
             : -1;
 
         if (!merged.total) {
@@ -266,9 +270,8 @@ const HighlightSearchProvider = forwardRef<
             const group = resultsRef.current.get(entry);
             if (group && entriesRef.current.has(entry)) {
                 const matches = toMatches(group);
-                // Each match has its own spans array, with any renderer
                 const index = active
-                    ? matches.findIndex(m => m.spans === active.spans)
+                    ? matches.findIndex(m => isSameMatch(m, active))
                     : -1;
                 entry.notify(toSearchResult([group], index));
             }

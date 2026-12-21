@@ -291,6 +291,66 @@ describe("navigation", () => {
         expect(onActiveChange).toHaveBeenCalledTimes(1);
     });
 
+    (["span", "highlight"] as const).forEach(renderer => {
+        test(`the active match stays active when earlier sections change (${renderer})`, async () => {
+            const ref = createRef<HighlightSearchProviderHandle>();
+            const onActiveChange = vi.fn();
+            const view = (first: string | null) => (
+                <HighlightSearchProvider
+                    ref={ref}
+                    searchString="x"
+                    wordMatch="wordStart"
+                    renderer={renderer}
+                    onActiveChange={onActiveChange}
+                >
+                    <Status />
+                    {first !== null && (
+                        <HighlightSearchWrapper groupId="a">
+                            <p>{first}</p>
+                        </HighlightSearchWrapper>
+                    )}
+                    <HighlightSearchWrapper groupId="b">
+                        <p>x1</p>
+                        <p id="active">x2</p>
+                        <p>x3</p>
+                    </HighlightSearchWrapper>
+                </HighlightSearchProvider>
+            );
+            const activeId = () => {
+                const { matches, current } = hookValue;
+                return matches[
+                    current
+                ].range.startContainer.parentElement!.closest("p")!.id;
+            };
+
+            const { rerender } = await renderAsync(view("x"));
+            await call(() => ref.current!.goTo(2));
+            await nextFrame();
+            expect(activeId()).toBe("active");
+            onActiveChange.mockClear();
+            log = [];
+
+            // Gains a match, loses all, unmounts, mounts again
+            for (const [first, current] of [
+                ["x x", 3],
+                ["none", 1],
+                [null, 1],
+                ["x x x", 4],
+            ] as const) {
+                await rerender(view(first));
+                expect(hookValue.current).toBe(current);
+                expect(activeId()).toBe("active");
+            }
+
+            await nextFrame();
+            expect(onActiveChange).not.toHaveBeenCalled();
+            expect(log).toEqual([]);
+
+            await call(() => ref.current!.next());
+            expect(hookValue.current).toBe(5);
+        });
+    });
+
     test("only the active match gets a Range", async () => {
         const createRange = vi.spyOn(document, "createRange");
         await renderAsync(

@@ -157,8 +157,10 @@ Called outside a provider it throws an error with a clear message.
 
 - `next()` / `prev()` move through `matches` in document order and wrap around.
 - When the search terms change, `current` becomes `0` (or `-1` with no matches).
-- When the search reruns because the content changed and the terms did not, `current` keeps its
-  position, clamped to the new number of matches.
+- When the search reruns because the content changed and the terms did not, the
+  active match stays the same one if its own section did not change, even when matches appear or
+  disappear before it (`current` follows it, no `onActiveChange`, no scroll). If its own section
+  changed, `current` keeps its position, clamped to the new number of matches.
 - Order: on a change of the active match the provider adds `activeClassName` to its spans, calls
   `onActiveChange(match)`, and only then scrolls, **after the app had a chance to render**
   (next animation frame after the resulting React update). This lets the app open the section or switch

@@ -183,7 +183,7 @@ The library never opens or shows hidden content itself. It tells you which group
 
 - `next()` and `prev()` move through all matches in document order and wrap around. `goTo(index)` jumps to a match; an index out of range is ignored.
 - When the search terms change, `current` goes back to `0` (or `-1` without matches).
-- When the search reruns because the content changed, `current` stays where it was, limited to the new number of matches.
+- When content changes in another section, the active match stays the same one and `current` follows it, without scrolling. When its own section changes, `current` keeps its position, limited to the new number of matches.
 - When the active match changes, the provider adds `activeClassName` to its spans, calls `onActiveChange(match)`, and then scrolls to it.
 
 ## Props
