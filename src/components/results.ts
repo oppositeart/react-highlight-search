@@ -3,8 +3,18 @@ import { GroupId, Match, SearchResult } from "../types";
 
 export type GroupResult = { groupId: GroupId; highlighted: Highlighted[] };
 
+// range stays a getter: it is created only when it's read
 export const toMatches = ({ groupId, highlighted }: GroupResult): Match[] =>
-    highlighted.map(item => ({ groupId, ...item }));
+    highlighted.map(item => ({
+        groupId,
+        term: item.term,
+        termIndex: item.termIndex,
+        text: item.text,
+        spans: item.spans,
+        get range() {
+            return item.range;
+        },
+    }));
 
 // Groups must already be in document order
 export const toSearchResult = (

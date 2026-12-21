@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { chunksOf } from "../test/dom";
 import { findMatches } from "./findMatches";
@@ -10,7 +10,31 @@ const options = {
     wordMatch: "anywhere" as const,
 };
 
+afterEach(() => {
+    vi.restoreAllMocks();
+});
+
 describe("applyHighlight", () => {
+    // The browser updates every live Range on each DOM removal, so a Range
+    // per match makes restore quadratic (seconds for a few thousand matches)
+    test("creates a Range only when match.range is read", () => {
+        const { chunks } = chunksOf("<p>a a a</p>");
+        const createRange = vi.spyOn(document, "createRange");
+        const { highlighted } = applyHighlight(
+            chunks,
+            findMatches(chunks, "a", options),
+            "hl",
+        );
+        expect(highlighted).toHaveLength(3);
+        expect(createRange).not.toHaveBeenCalled();
+
+        const { range } = highlighted[1];
+        expect(range.toString()).toBe("a");
+        expect(range.startContainer).toBe(highlighted[1].spans[0].firstChild);
+        expect(highlighted[1].range).toBe(range);
+        expect(createRange).toHaveBeenCalledTimes(1);
+    });
+
     test("wraps a match split over two text nodes and restores the DOM", () => {
         const { root, chunks } = chunksOf("<p>Hello <b>World</b></p>");
         const original = root.innerHTML;

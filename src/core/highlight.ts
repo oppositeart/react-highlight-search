@@ -21,6 +21,17 @@ type Piece = { start: number; end: number; match: number };
 
 type ChangedNode = { node: Text; originText: string; inserted: Node[] };
 
+const spansRange = (spans: HTMLSpanElement[]) => {
+    const range = document.createRange();
+    const first = spans[0].firstChild as Text;
+    const last = spans[spans.length - 1].firstChild as Text;
+
+    range.setStart(first, 0);
+    range.setEnd(last, last.length);
+
+    return range;
+};
+
 // Wraps every match in spans. New nodes are inserted before the original
 // text node, which stays in place holding the text after the last match,
 // so React can still update, move or remove the node it rendered.
@@ -87,16 +98,21 @@ export const applyHighlight = (
         changed.push({ node, originText, inserted });
     });
 
+    // The browser updates every live Range on each DOM removal, so with a
+    // Range per match restore() would be quadratic. Create it when it's read.
     const highlighted = matches.map(({ term, termIndex, text }, index) => {
         const spans = spansByMatch[index];
-        const range = document.createRange();
-        const first = spans[0].firstChild as Text;
-        const lastText = spans[spans.length - 1].firstChild as Text;
+        let range: Range | undefined;
 
-        range.setStart(first, 0);
-        range.setEnd(lastText, lastText.length);
-
-        return { term, termIndex, text, range, spans };
+        return {
+            term,
+            termIndex,
+            text,
+            spans,
+            get range() {
+                return (range = range || spansRange(spans));
+            },
+        };
     });
 
     const restore = (changedNodes?: Set<Node>) => {

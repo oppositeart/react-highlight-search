@@ -291,6 +291,33 @@ describe("navigation", () => {
         expect(onActiveChange).toHaveBeenCalledTimes(1);
     });
 
+    test("only the active match gets a Range", async () => {
+        const createRange = vi.spyOn(document, "createRange");
+        await renderAsync(
+            <HighlightSearchProvider searchString="x">
+                <Status />
+                <HighlightSearchWrapper groupId="outer">
+                    <p>x x x</p>
+                    <HighlightSearchWrapper groupId="inner">
+                        <p>x x</p>
+                    </HighlightSearchWrapper>
+                    <p>x x</p>
+                </HighlightSearchWrapper>
+            </HighlightSearchProvider>,
+        );
+        await nextFrame();
+        expect(hookValue.matches.map(m => m.groupId)).toEqual([
+            "outer",
+            "outer",
+            "outer",
+            "inner",
+            "inner",
+            "outer",
+            "outer",
+        ]);
+        expect(createRange.mock.calls.length).toBeLessThanOrEqual(1);
+    });
+
     test("active group unmounts", async () => {
         const ref = createRef<HighlightSearchProviderHandle>();
         const onActiveChange = vi.fn();

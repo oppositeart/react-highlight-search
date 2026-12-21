@@ -63,8 +63,24 @@ const byDocumentPosition = (a: GroupEntry, b: GroupEntry) =>
         ? -1
         : 1;
 
-const byRangeStart = (a: Match, b: Match) =>
-    a.range.compareBoundaryPoints(Range.START_TO_START, b.range);
+// Where a match starts, without creating a Range for matches with spans
+const startOf = (match: Match): [Node, number] =>
+    match.spans.length
+        ? [match.spans[0], 0]
+        : [match.range.startContainer, match.range.startOffset];
+
+const byStart = (a: Match, b: Match) => {
+    const [nodeA, offsetA] = startOf(a);
+    const [nodeB, offsetB] = startOf(b);
+
+    if (nodeA === nodeB) {
+        return offsetA - offsetB;
+    }
+    return nodeA.compareDocumentPosition(nodeB) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+        ? -1
+        : 1;
+};
 
 const HighlightSearchProvider = forwardRef<
     HighlightSearchProviderHandle,
@@ -210,7 +226,7 @@ const HighlightSearchProvider = forwardRef<
             );
 
         const merged = toSearchResult(groups, -1);
-        merged.matches.sort(byRangeStart);
+        merged.matches.sort(byStart);
 
         // New terms start at the first match. Otherwise the active match
         // keeps its place: the same match if it still exists (its group did
@@ -250,8 +266,9 @@ const HighlightSearchProvider = forwardRef<
             const group = resultsRef.current.get(entry);
             if (group && entriesRef.current.has(entry)) {
                 const matches = toMatches(group);
+                // Each match has its own spans array, with any renderer
                 const index = active
-                    ? matches.findIndex(m => m.range === active.range)
+                    ? matches.findIndex(m => m.spans === active.spans)
                     : -1;
                 entry.notify(toSearchResult([group], index));
             }

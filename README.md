@@ -248,6 +248,8 @@ type Match = {
 };
 ```
 
+With `renderer="span"`, `range` is created when you first read it. Reading it for thousands of matches makes the next search slower, because the browser keeps every range up to date; use `spans` or `text` when they are enough.
+
 A wrapper's own `onMatchData` gets the same shape for its group, with `current` set to the active match's index within the group (or `-1`).
 
 All types are exported:
