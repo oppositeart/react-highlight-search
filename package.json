@@ -38,6 +38,7 @@
         "dist/index.d.ts"
     ],
     "scripts": {
+        "pretest": "npm --prefix test/react19 install --no-audit --no-fund --silent",
         "test": "vitest run",
         "build": "rollup -c --environment NODE_ENV:development --bundleConfigAsCjs",
         "build:production": "rollup -c --environment NODE_ENV:production --bundleConfigAsCjs",

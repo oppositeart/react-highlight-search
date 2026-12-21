@@ -1,8 +1,8 @@
 import { defineConfig } from "vitest/config";
 
+// Shared by both projects in vitest.workspace.ts
 export default defineConfig({
     test: {
-        include: ["src/**/*.test.{ts,tsx}"],
         browser: {
             enabled: true,
             provider: "playwright",

@@ -182,7 +182,7 @@ describe("HighlightSearchProvider", () => {
         ).toEqual(["ox1", "ix2", "ox3"]);
     });
 
-    test("works in StrictMode", async () => {
+    test("works in StrictMode (React 16: double render only, see strictMode.react19.test.tsx)", async () => {
         const onMatchData = vi.fn();
         await renderAsync(
             <StrictMode>

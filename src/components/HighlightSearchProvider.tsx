@@ -345,13 +345,15 @@ const HighlightSearchProvider = forwardRef<
         flush();
     }, [flush]);
 
-    useEffect(
-        () => () => {
+    // Set on every mount: StrictMode (React 18+) mounts, unmounts and
+    // mounts again in development
+    useEffect(() => {
+        mountedRef.current = true;
+        return () => {
             mountedRef.current = false;
             activeLayerRef.current?.clear();
-        },
-        [],
-    );
+        };
+    }, []);
 
     useImperativeHandle(ref, () => ({ next, prev, goTo, refresh }), [
         next,
