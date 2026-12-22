@@ -1,4 +1,4 @@
-import{r as m}from"./index-Cp6HKLZC.js";import{useMDXComponents as d}from"./index--99GJRpy.js";import{ai as j,aj as f}from"./index-0onB0Muf.js";import{Primary as u}from"./AccordionExample.stories-CAsIGmYa.js";import"./iframe-DlwYYeMh.js";import"../sb-preview/runtime.js";import"./index-BeQm5Nye.js";import"./index-D-8MO0q_.js";import"./getPrototypeOf-Dd3z3pme.js";import"./index-Cd_nEWrx.js";import"./index-DrFu-skq.js";import"./styles-CALuyxLK.js";import"./SearchBar-ibXk2jDZ.js";import"./useHighlightSearch-DRPNJPxA.js";import"./SearchBar-A1-fmYYo.js";var p={exports:{}},h={};/** @license React v16.14.0
+import{r as m}from"./index-Cp6HKLZC.js";import{useMDXComponents as d}from"./index--99GJRpy.js";import{ai as j,aj as f}from"./index-BxV3f7HF.js";import{Primary as u}from"./AccordionExample.stories-BKQHTxDH.js";import"./iframe-JMe-zJ1j.js";import"../sb-preview/runtime.js";import"./index-BeQm5Nye.js";import"./index-D-8MO0q_.js";import"./getPrototypeOf-Dd3z3pme.js";import"./index-Cd_nEWrx.js";import"./index-DrFu-skq.js";import"./styles-B9YNJK80.js";import"./SearchBar-BdCBfLdA.js";import"./useHighlightSearch-ChCpwDjf.js";import"./SearchBar-A1-fmYYo.js";var p={exports:{}},h={};/** @license React v16.14.0
  * react-jsx-runtime.production.min.js
  *
  * Copyright (c) Facebook, Inc. and its affiliates.
@@ -52,12 +52,13 @@ import{r as m}from"./index-Cp6HKLZC.js";import{useMDXComponents as d}from"./inde
 `]}),`
 `,r.jsx(e.h2,{id:"styling",children:"Styling"}),`
 `,r.jsxs(e.ul,{children:[`
-`,r.jsxs(e.li,{children:[r.jsx(e.strong,{children:"CSS."})," Style the matches with ",r.jsx(e.code,{children:"::highlight(hlsearch-span-el)"}),", or with ",r.jsx(e.code,{children:".hlsearch-span-el"})," when they are tags. Use your own names with ",r.jsx(e.code,{children:"spanClassName"})," and ",r.jsx(e.code,{children:"activeClassName"}),". ",r.jsx(e.a,{href:"?path=/story/example-highlightsearchprovider--several-class-names",children:"See the story"})]}),`
+`,r.jsxs(e.li,{children:[r.jsx(e.strong,{children:"CSS."})," Style the matches with ",r.jsx(e.code,{children:"::highlight(hlsearch-span-el)"}),", or with ",r.jsx(e.code,{children:".hlsearch-span-el"})," when they are tags. Your own classes in ",r.jsx(e.code,{children:"spanClassName"})," and ",r.jsx(e.code,{children:"activeClassName"})," switch to tags, so any CSS works. ",r.jsx(e.a,{href:"?path=/story/example-highlightsearchprovider--several-class-names",children:"See the story"})]}),`
 `,r.jsxs(e.li,{children:[r.jsx(e.strong,{children:"Inline styles."})," ",r.jsx(e.code,{children:"spanStyle"})," styles every match, ",r.jsx(e.code,{children:"activeStyle"})," the active one. These need elements, so they switch to tags. ",r.jsx(e.a,{href:"?path=/story/example-highlightsearchprovider--active-style",children:"See the story"})]}),`
 `]}),`
 `,r.jsx(e.h2,{id:"good-to-know",children:"Good to know"}),`
 `,r.jsxs(e.ul,{children:[`
 `,r.jsx(e.li,{children:"Works with React 16.14 and newer, and has no dependencies besides React."}),`
+`,r.jsxs(e.li,{children:["Works in Next.js: the package is marked with ",r.jsx(e.code,{children:'"use client"'}),"."]}),`
 `,r.jsx(e.li,{children:"TypeScript types are included."}),`
 `,r.jsxs(e.li,{children:[r.jsx(e.code,{children:"debounceMs"})," waits until the user stops typing, which helps on long pages."]}),`
 `,r.jsxs(e.li,{children:[r.jsx(e.code,{children:"wordMatch"})," needs Safari 16.4 or newer."]}),`
