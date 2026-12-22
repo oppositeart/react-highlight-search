@@ -7,6 +7,13 @@ import * as AccordionStories from "./usageExample/AccordionExample.stories";
 
 Fast search highlighting for React. It finds text anywhere inside your components, highlights it with the [CSS Custom Highlight API](https://developer.mozilla.org/en-US/docs/Web/API/CSS_Custom_Highlight_API), and lets users move between the matches. You wrap your markup and pass a search string, without changing the components inside.
 
+- **Fast.** 7,700 matches in 1,100 rows are found and painted in about 30 ms, about twice as fast as with `<span>` tags (measured in Chromium). The browser paints the matches itself, so no elements are added.
+- **Deep.** Finds text at any nesting level, also when a match is split between elements, like `Hello <b>World</b>`.
+- **One search for the whole page.** Counts the matches in all sections, tabs and accordions, and moves between them with `next()` and `prev()`.
+- **Flexible.** Several terms with their own colors, `RegExp`, whole words, and accents (`cafe` finds `café`).
+- **Small.** 8.6 kB gzipped, with no dependencies besides React. Works with React 16.14 and newer.
+- **Works in every modern browser.** Safari and old browsers get `<span>` tags automatically.
+
 <Canvas of={AccordionStories.Primary} sourceState="none" />
 
 ## Quick start
@@ -37,7 +44,7 @@ To search several sections at once, or to move between matches, put the wrappers
 
 ## Fast by default
 
-- **No DOM changes.** The browser paints the matches itself, no elements are added. That is about twice as fast as wrapping them in tags, and it can't break your layout. [See the story](?path=/story/example-highlightsearchwrapper--highlight-renderer)
+- **No DOM changes.** The matches are painted without extra elements, so there is less work for the browser and nothing that can break your layout. [See the story](?path=/story/example-highlightsearchwrapper--highlight-renderer)
 - **Tags where they are needed.** Safari, all iPhone and iPad browsers, and browsers without the API (before Chrome 105 or Firefox 140) get `<span>` tags automatically. Safari has the API, but leaves some matches unpainted.
 - **You choose the mode.** `renderer="span"` switches to tags, for all sections or for a single one, for example when you want padding or rounded corners. [See the story](?path=/story/example-highlightsearchwrapper--span-renderer), or switch `renderer` in the [deep search example](?path=/docs/example-deep-search-example--docs)
 
