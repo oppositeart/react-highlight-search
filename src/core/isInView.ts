@@ -1,3 +1,5 @@
+import { isViewport } from "./viewport";
+
 // Whether the start of a range can be seen: inside the window and not
 // scrolled out of (or cut off by) a box around it. Checks the middle of the
 // first line, so a fraction of a pixel at an edge makes no difference.
@@ -18,13 +20,12 @@ export const isInView = (range: Range): boolean => {
         return false;
     }
 
-    // The overflow of <html> and <body> belongs to the window
     for (
         let el: Element | null =
             startContainer instanceof Element
                 ? startContainer
                 : startContainer.parentElement;
-        el && el !== doc.body && el !== root;
+        el && !isViewport(el);
         el = el.parentElement
     ) {
         const { overflowX, overflowY } = getComputedStyle(el);

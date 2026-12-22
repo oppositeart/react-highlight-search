@@ -1,6 +1,8 @@
 // scrollIntoView for a Range: with renderer="highlight" there is no element
 // to scroll to, and the block around a match can be longer than the screen.
 
+import { isViewport } from "./viewport";
+
 type Align = ScrollLogicalPosition;
 
 const SCROLLABLE = /auto|scroll|hidden|overlay/;
@@ -89,7 +91,7 @@ export const scrollToRange = (
 
     for (
         let el = range.startContainer.parentElement;
-        el && el !== doc.body && el !== root;
+        el && !isViewport(el);
         el = el.parentElement
     ) {
         const style = getComputedStyle(el);

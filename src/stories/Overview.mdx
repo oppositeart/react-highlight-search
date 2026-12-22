@@ -60,12 +60,13 @@ To search several sections at once, or to move between matches, put the wrappers
 
 ## Styling
 
-- **CSS.** Style the matches with `::highlight(hlsearch-span-el)`, or with `.hlsearch-span-el` when they are tags. Use your own names with `spanClassName` and `activeClassName`. [See the story](?path=/story/example-highlightsearchprovider--several-class-names)
+- **CSS.** Style the matches with `::highlight(hlsearch-span-el)`, or with `.hlsearch-span-el` when they are tags. Your own classes in `spanClassName` and `activeClassName` switch to tags, so any CSS works. [See the story](?path=/story/example-highlightsearchprovider--several-class-names)
 - **Inline styles.** `spanStyle` styles every match, `activeStyle` the active one. These need elements, so they switch to tags. [See the story](?path=/story/example-highlightsearchprovider--active-style)
 
 ## Good to know
 
 - Works with React 16.14 and newer, and has no dependencies besides React.
+- Works in Next.js: the package is marked with `"use client"`.
 - TypeScript types are included.
 - `debounceMs` waits until the user stops typing, which helps on long pages.
 - `wordMatch` needs Safari 16.4 or newer.

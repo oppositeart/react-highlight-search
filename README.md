@@ -80,6 +80,10 @@ const App = () => {
 
 The wrapper renders one `<div>` (change it with `as`) around its children. Matches get a light blue background, the active match an orange one. See [Styling](#styling) to change them, and [Renderers](#renderers) to choose between highlighting without DOM changes (the default) and `<span>` tags.
 
+### Next.js and server rendering
+
+The package is marked with `"use client"`, so you can import `HighlightSearchWrapper` and `HighlightSearchProvider` in Server Components too. Callbacks like `onMatchData`, a `RegExp` in `searchString` and `useHighlightSearch()` still need a Client Component of your own. The content is rendered on the server as usual, and matches are highlighted in the browser.
+
 ## Search across sections, with navigation
 
 Put a `HighlightSearchProvider` around several wrappers. The wrappers take the search settings from the provider, and the provider reports the results of all of them together. `useHighlightSearch()` gives any component inside the provider the results and the navigation:
@@ -185,7 +189,7 @@ The library never opens or shows hidden content itself. It tells you which group
 ### How navigation works
 
 - `next()` and `prev()` move through all matches in document order and wrap around. `goTo(index)` jumps to a match; an index out of range is ignored.
-- When the search terms change, `current` goes back to `0` (or `-1` without matches).
+- When the search terms or the matching options change, `current` goes back to `0` (or `-1` without matches). Changing only how matches look (`renderer`, class names, inline styles) keeps the active match.
 - When content changes in another section, the active match stays the same one and `current` follows it, without scrolling. When its own section changes, `current` keeps its position, limited to the new number of matches.
 - When the active match changes, the provider shows it with `activeClassName` and calls `onActiveChange(match)`.
 - `next()`, `prev()` and `goTo()` scroll to the match, `goTo()` even if it is already the active one. A new search doesn't scroll, so the page doesn't jump while the user types.
@@ -209,7 +213,7 @@ The library never opens or shows hidden content itself. It tells you which group
 | `renderer` | `"highlight" \| "span"` | `"highlight"` | How matches are shown: with the CSS Custom Highlight API, or in `<span>` tags. See [Renderers](#renderers). |
 | `debounceMs` | `number` | `0` | Wait this long after the last change of `searchString`. See [Debounce](#debounce). |
 | `ignoreSelector` | `string` | `"[data-hlsearch-ignore]"` | Subtrees matching this selector are not searched. |
-| `spanClassName` | `string` | `"hlsearch-span-el"` | Name of the highlights for `::highlight()`, and the class of the `<span>` tags with `renderer="span"`. Can be several, separated by spaces. |
+| `spanClassName` | `string` | `"hlsearch-span-el"` | Class of every match, or several separated by spaces. Your own classes use tags, see [Your own class names](#your-own-class-names). With `renderer="highlight"`, the name for `::highlight()`. |
 | `spanStyle` | `CSSProperties` | | Inline style of every match. Uses tags, see [Inline styles](#inline-styles). |
 | `activeClassName` | `string` | `"hlsearch-span-el--active"` | The same for the active match, in addition to `spanClassName`. |
 | `activeStyle` | `CSSProperties` | | Inline style of the active match, on top of `spanStyle`. Uses tags too. |
@@ -227,8 +231,8 @@ Wrappers inside a provider use all of its search settings. A wrapper can overrid
 | --- | --- | --- | --- |
 | `searchString` | `string \| RegExp \| (string \| RegExp)[]` | from the provider | Needed without a provider. Inside a provider it overrides the provider's terms for this wrapper. |
 | `ignoreCase`, `ignoreAccents`, `searchMinLength`, `matchAcrossElements`, `wordMatch`, `renderer`, `debounceMs`, `ignoreSelector`, `spanClassName`, `spanStyle` | | from the provider, else the defaults above | Override for this wrapper. |
-| `groupId` | `string \| number` | automatic | Identifies the wrapper in the results (`match.groupId`, `byGroup`). |
-| `as` | element type | `"div"` | The one element the wrapper renders. |
+| `groupId` | `string \| number` | automatic (`"auto-1"`…) | Identifies the wrapper in the results (`match.groupId`, `byGroup`). |
+| `as` | element type | `"div"` | The one element the wrapper renders. A component has to pass its `ref` and all other props to a DOM element. |
 | any HTML attribute | | | `className`, `id`, `hidden`, `aria-*`… go to that element. |
 | `onMatchData` | `(result: SearchResult) => void` | | Results of this wrapper only, once per search. |
 | `children` | `ReactNode` | | Content to search in. |
@@ -352,7 +356,15 @@ Override the default colors in your CSS. The first two rules style the default m
 
 - `::highlight()` supports only `color`, `background-color`, `text-decoration` and `text-shadow`. For anything else, like padding, rounded corners or bold text, use [`renderer="span"`](#renderers).
 - Keep the two kinds of rules apart, as above: a browser that doesn't know `::highlight()` drops the whole rule it is in.
-- You can use your own names with `spanClassName` and `activeClassName`. They replace the default ones, so they need rules of both kinds too.
+- The default styles come first in `<head>`, so rules like these win over them wherever your CSS is loaded.
+
+### Your own class names
+
+```jsx
+<HighlightSearchProvider searchString="fox" spanClassName="match" activeClassName="current">
+```
+
+`spanClassName` and `activeClassName` replace the default names. Classes need elements, so with your own names matches are shown in `<span>` tags, and any CSS for `.match` and `.current` works. To keep the faster default mode, set `renderer="highlight"` and write `::highlight(match)` and `::highlight(current)` rules instead.
 
 ### A color per term
 
@@ -407,7 +419,7 @@ There are two ways to show matches, and `renderer` chooses between them, for a w
 Without `renderer`, the library uses `"highlight"` and switches to tags by itself in two cases:
 
 - **The browser can't do it.** Old browsers get tags, also with `renderer="highlight"`. So does content rendered into another document, like an iframe or a popup window.
-- **You use [inline styles](#inline-styles)** (`spanStyle` or `activeStyle`), which need elements.
+- **You use [your own class names](#your-own-class-names) or [inline styles](#inline-styles)** (`spanClassName`, `activeClassName`, `spanStyle` or `activeStyle`), which need elements.
 
 Set `renderer="span"` when you want CSS that `::highlight()` doesn't support, or when your code needs the elements in `match.spans`.
 
@@ -469,7 +481,7 @@ Inside a provider, `refresh()` is also available from `useHighlightSearch()`. A 
 | `children: ReactElement` | `children: ReactNode`, several children and text are fine |
 | Two nested `<div>`s around the children | One element, `<div>` by default, set with `as`, takes HTML attributes |
 | `onMatchData` called twice per search (first with 0) | Called once per search |
-| Matches are always wrapped in `<span class="hlsearch-span-el">` | Default `renderer="highlight"`: no tags. Add `::highlight()` rules for [your own styles](#styling), or set `renderer="span"` for the 2.x behavior |
+| Matches are always wrapped in `<span class="hlsearch-span-el">` | Default `renderer="highlight"`: no tags. With CSS for `.hlsearch-span-el`, add [`::highlight()` rules](#styling), or set `renderer="span"` for the 2.x behavior. With your own `spanClassName` nothing changes |
 | Matches cross every element boundary | Default `matchAcrossElements="inline"`: matches stay within inline content. Use `"always"` for the 2.x behavior |
 | Hand-made previous/next navigation | `HighlightSearchProvider` + `useHighlightSearch()` |
 | Type `OnMatchDataPropsType` | `SearchResult` |

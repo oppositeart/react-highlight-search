@@ -72,6 +72,48 @@ describe("createHighlightLayer", () => {
 });
 
 describe('renderer="highlight"', () => {
+    test("two copies of the library on one page share the highlights", async () => {
+        // @ts-expect-error the query makes it a second module
+        const copy = await import("./highlightApi?copy");
+        const p = document.body.appendChild(document.createElement("p"));
+        p.textContent = "ab";
+        const range = (start: number) =>
+            new StaticRange({
+                startContainer: p.firstChild!,
+                startOffset: start,
+                endContainer: p.firstChild!,
+                endOffset: start + 1,
+            });
+        const first = createHighlightLayer();
+        const second = copy.createHighlightLayer();
+        first.set("copies-test", [range(0)]);
+        second.set("copies-test", [range(1)]);
+        expect(rangeTexts("copies-test")).toEqual(["a", "b"]);
+        first.clear();
+        expect(rangeTexts("copies-test")).toEqual(["b"]);
+        second.clear();
+        expect(CSS.highlights.has("copies-test")).toBe(false);
+        p.remove();
+    });
+
+    test("a name in both spanClassName and activeClassName stays below the terms", async () => {
+        await renderAsync(
+            <HighlightSearchProvider
+                searchString="b"
+                renderer="highlight"
+                spanClassName="both"
+                activeClassName="both only-active"
+            >
+                <HighlightSearchWrapper>
+                    <p>b b</p>
+                </HighlightSearchWrapper>
+            </HighlightSearchProvider>,
+        );
+        expect(CSS.highlights.get("both")!.priority).toBe(0);
+        expect(rangeTexts("both")).toEqual(["b", "b"]);
+        expect(rangeTexts("only-active")).toEqual(["b"]);
+    });
+
     test("does not change the DOM", async () => {
         const onMatchData = vi.fn();
         const { container } = await renderAsync(

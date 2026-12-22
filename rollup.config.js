@@ -11,6 +11,13 @@ import packageJson from "./package.json";
 
 const devMode = env.NODE_ENV === "development";
 
+// For React Server Components (Next.js). Added after terser, which would
+// remove it, and before everything else in the file
+const useClient = () => ({
+    name: "use-client",
+    renderChunk: { order: "post", handler: code => `"use client";${code}` },
+});
+
 export default [
     {
         input: "src/index.ts",
@@ -50,7 +57,10 @@ export default [
             }),
             postcss({
                 minimize: true,
+                // Before the app's styles, so they win
+                inject: { insertAt: "top" },
             }),
+            useClient(),
         ],
         external: ["react", "react-dom"],
     },

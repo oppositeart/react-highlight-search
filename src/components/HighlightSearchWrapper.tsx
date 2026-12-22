@@ -22,6 +22,7 @@ import {
 } from "../core/spanStyles";
 import { fromKey, normalizeTerms, toKey } from "../core/terms";
 import { buildTextModel, WRAPPER_ATTRIBUTE } from "../core/textModel";
+import { warn } from "../core/warn";
 import { useDebouncedValue } from "../hooks";
 import {
     GroupId,
@@ -103,9 +104,10 @@ const HighlightSearchWrapper = forwardRef<
     const elementRef = useRef<HTMLElement>(null);
     const registry = useContext(RegistryContext);
 
-    const autoGroupId = useRef<number>();
+    // Text, so it never equals a number set by the app
+    const autoGroupId = useRef<string>();
     if (autoGroupId.current === undefined) {
-        autoGroupId.current = ++lastAutoGroupId;
+        autoGroupId.current = `auto-${++lastAutoGroupId}`;
     }
     const resolvedGroupId = groupId ?? autoGroupId.current;
 
@@ -139,16 +141,21 @@ const HighlightSearchWrapper = forwardRef<
         ...settings,
         searchString: fromKey(appliedTermsKey),
     };
-    const searchKey = toKey([
-        resolvedGroupId,
+    // What is searched for: a change starts at the first match again
+    const termsAndOptionsKey = toKey([
         applied.searchString,
         applied.ignoreCase,
         applied.ignoreAccents,
         applied.searchMinLength,
         applied.matchAcrossElements,
         applied.wordMatch,
-        applied.renderer,
         applied.ignoreSelector,
+    ]);
+    // Everything that needs a new run, also just to show matches differently
+    const searchKey = toKey([
+        termsAndOptionsKey,
+        resolvedGroupId,
+        applied.renderer,
         applied.spanClassName,
     ]);
 
@@ -282,10 +289,10 @@ const HighlightSearchWrapper = forwardRef<
     }
     const entry = entryRef.current;
 
-    const searchedRef = useRef(false);
+    const reportedKeyRef = useRef<string>();
 
     const searchAndReport = useCallback(
-        (reason: SearchReason = "content") => {
+        (reason: SearchReason = "rerun") => {
             const result = runSearch();
             const provider = latest.current.registry;
 
@@ -301,6 +308,14 @@ const HighlightSearchWrapper = forwardRef<
     // Inside a provider: register before the first search
     const register = registry?.register;
     useEffect(() => register?.(entry), [register, entry]);
+
+    useEffect(() => {
+        if (!elementRef.current?.hasAttribute?.(WRAPPER_ATTRIBUTE)) {
+            warn(
+                "the component in `as` has to pass its ref and all other props to a DOM element, or the search does not work",
+            );
+        }
+    }, []);
 
     // Re-run the search when the wrapped content changes
     useEffect(() => {
@@ -324,14 +339,15 @@ const HighlightSearchWrapper = forwardRef<
                 return;
             }
 
-            pendingRecordsRef.current.push(...records);
+            pendingRecordsRef.current =
+                pendingRecordsRef.current.concat(records);
 
             // Settings changed too: the pending settings effect searches
             if (key !== searchedKeyRef.current) {
                 return;
             }
 
-            searchAndReport("content");
+            searchAndReport("rerun");
         });
 
         observer.observe(element, {
@@ -349,9 +365,18 @@ const HighlightSearchWrapper = forwardRef<
 
     // Search when the terms or the search settings change
     useEffect(() => {
-        searchAndReport(searchedRef.current ? "settings" : "mount");
-        searchedRef.current = true;
-    }, [searchKey, searchAndReport]);
+        const previous = reportedKeyRef.current;
+        reportedKeyRef.current = termsAndOptionsKey;
+
+        if (previous === undefined) {
+            searchAndReport("mount");
+        } else {
+            searchAndReport(
+                previous === termsAndOptionsKey ? "rerun" : "terms",
+            );
+        }
+        // termsAndOptionsKey is a part of searchKey
+    }, [searchKey, termsAndOptionsKey, searchAndReport]);
 
     // After the search effect, which sets the style on new spans itself
     useEffect(() => {
@@ -375,7 +400,7 @@ const HighlightSearchWrapper = forwardRef<
             get element() {
                 return elementRef.current;
             },
-            refresh: () => searchAndReport("content"),
+            refresh: () => searchAndReport("rerun"),
         }),
         [searchAndReport],
     );

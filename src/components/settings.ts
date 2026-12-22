@@ -40,6 +40,10 @@ export const hasStyle = (style: CSSProperties | undefined) =>
         value => value !== undefined && value !== null && value !== "",
     );
 
+// The app's own class name: it has CSS for elements, not for ::highlight()
+export const isOwnName = (name: string | undefined, defaultName: string) =>
+    !!name && name !== defaultName;
+
 // Later layers override earlier ones, defaults fill the rest
 export const resolveSettings = (
     ...layers: SearchSettings[]
@@ -48,8 +52,11 @@ export const resolveSettings = (
 
     return {
         ...DEFAULT_SETTINGS,
-        // Inline styles need elements
-        ...(hasStyle(own.spanStyle) && { renderer: "span" }),
+        // Inline styles and the app's classes need elements
+        ...((hasStyle(own.spanStyle) ||
+            isOwnName(own.spanClassName, DEFAULT_SETTINGS.spanClassName)) && {
+            renderer: "span",
+        }),
         ...own,
     };
 };

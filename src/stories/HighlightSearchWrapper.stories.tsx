@@ -49,7 +49,7 @@ const meta = {
             control: "inline-radio",
             options: ["highlight", "span"],
             description:
-                '"highlight" uses the CSS Custom Highlight API and does not change the DOM. "span" wraps matches in `<span>` tags; old browsers always get them. Default "highlight", or "span" with `spanStyle`.',
+                '"highlight" uses the CSS Custom Highlight API and does not change the DOM. "span" wraps matches in `<span>` tags; old browsers always get them. Default "highlight", or "span" with your own `spanClassName` or `spanStyle`.',
         },
         debounceMs: {
             control: { type: "number", min: 0, step: 100 },

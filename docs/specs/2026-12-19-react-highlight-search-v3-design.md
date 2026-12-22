@@ -259,8 +259,9 @@ Inline styles win over classes, so with a `spanStyle` background the active matc
 ### Class names
 
 `spanClassName` and `activeClassName` accept several classes separated by spaces. When a match stops
-being active, only the classes that `activeClassName` added are removed. With `renderer="highlight"`
-each name is registered as a highlight name.
+being active, only the classes that `activeClassName` added are removed. Classes need elements: when
+`renderer` is not set, a name other than the default one switches to `"span"`, like inline styles. With an
+explicit `renderer="highlight"` each name is registered as a highlight name.
 
 ### `renderer`
 
@@ -276,7 +277,11 @@ each name is registered as a highlight name.
   back to `"span"`.
 - Scrolling goes to the match's range, not to its parent element, which can be longer than the screen.
 - `CSS.highlights` is one registry per document. Several providers or standalone wrappers with the same
-  names share one `Highlight` per name; each instance adds and removes only its own ranges.
+  names share one `Highlight` per name; each instance adds and removes only its own ranges, so the time of a
+  search doesn't depend on the number of other wrappers. `CSS.highlights` is the only shared state, so two
+  copies of the library on one page work too.
+- Changing the renderer, class names or inline styles keeps the active match; only a change of the terms or
+  the matching options starts at the first match.
 - Default styles are injected for both renderers.
 
 ### `debounceMs`

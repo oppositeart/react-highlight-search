@@ -104,4 +104,22 @@ describe("scrollToRange", () => {
         scrollToRange(range, { block: "center", behavior: "smooth" });
         await expect.poll(() => isInView(range), { timeout: 4000 }).toBe(true);
     });
+
+    test.each(["hidden", "auto"])(
+        "scrolls the body when it is the scrolling element (html: %s)",
+        overflow => {
+            document.documentElement.style.cssText = `height:100%;overflow:${overflow}`;
+            document.body.style.cssText = "height:100%;overflow:auto;margin:0";
+            try {
+                const range = rangeIn(
+                    `<div style="height:3000px"></div><p id="t">x</p><div style="height:3000px"></div>`,
+                );
+                scrollToRange(range, { block: "nearest" });
+                expect(document.body.scrollTop).toBeGreaterThan(0);
+                expect(isInView(range)).toBe(true);
+            } finally {
+                document.body.removeAttribute("style");
+            }
+        },
+    );
 });

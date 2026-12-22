@@ -27,7 +27,8 @@ export const toSearchResult = (
     groups.forEach(group => {
         byGroup[group.groupId] =
             (byGroup[group.groupId] || 0) + group.highlighted.length;
-        matches.push(...toMatches(group));
+        // Not push(...): that overflows the call stack with 100,000+ matches
+        toMatches(group).forEach(match => matches.push(match));
     });
 
     return { total: matches.length, matches, byGroup, current };

@@ -195,7 +195,7 @@ describe("HighlightSearchWrapper", () => {
         rerender(view("b"));
         expect(Object.keys(lastCall(onMatchData).byGroup)).toEqual(first);
         expect(first).toHaveLength(1);
-        expect(lastCall(onMatchData).matches[0].groupId).toBe(Number(first[0]));
+        expect(lastCall(onMatchData).matches[0].groupId).toBe(first[0]);
     });
 
     test("matchAcrossElements and wordMatch are applied", () => {
@@ -338,5 +338,20 @@ describe("HighlightSearchWrapper", () => {
             expect(onMatchData).toHaveBeenCalledTimes(1);
             expect(lastCall(onMatchData).total).toBe(3);
         });
+    });
+
+    test("warns when the as component doesn't pass its ref on", async () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        const Card = ({ children }: { children?: React.ReactNode }) => (
+            <section>{children}</section>
+        );
+        render(
+            <HighlightSearchWrapper as={Card} searchString="x">
+                x
+            </HighlightSearchWrapper>,
+        );
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn.mock.calls[0][0]).toContain("ref");
     });
 });

@@ -220,15 +220,33 @@ export const findMatches = (
     return matches;
 };
 
-// Text node and offset for a position in a chunk.
+// Index of the text node at a position in a chunk. Binary search: with
+// matchAcrossElements="always" one chunk has every text node of the wrapper.
 // atEnd picks the node that ends at the position rather than the next one.
+export const segmentAt = (
+    { segments }: TextChunk,
+    offset: number,
+    atEnd: boolean,
+) => {
+    let low = 0;
+    let high = segments.length - 1;
+
+    while (low < high) {
+        const middle = (low + high) >> 1;
+        const { end } = segments[middle];
+
+        if (atEnd ? end >= offset : end > offset) {
+            high = middle;
+        } else {
+            low = middle + 1;
+        }
+    }
+    return low;
+};
+
+// Text node and offset for a position in a chunk
 export const locate = (chunk: TextChunk, offset: number, atEnd: boolean) => {
-    const segment =
-        chunk.segments.find(({ start, end }) =>
-            atEnd
-                ? offset > start && offset <= end
-                : offset >= start && offset < end,
-        ) || chunk.segments[chunk.segments.length - 1];
+    const segment = chunk.segments[segmentAt(chunk, offset, atEnd)];
 
     return { node: segment.node, offset: offset - segment.start };
 };

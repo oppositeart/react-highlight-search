@@ -375,4 +375,34 @@ describe("HighlightSearchProvider", () => {
             true,
         );
     });
+
+    test("an automatic groupId never equals a number set by the app", async () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        const onMatchData = vi.fn();
+        const view = (ids: number[]) => (
+            <HighlightSearchProvider searchString="x" onMatchData={onMatchData}>
+                <HighlightSearchWrapper>x</HighlightSearchWrapper>
+                {ids.map(id => (
+                    <HighlightSearchWrapper key={id} groupId={id}>
+                        x
+                    </HighlightSearchWrapper>
+                ))}
+            </HighlightSearchProvider>
+        );
+        await renderAsync(view(Array.from({ length: 200 }, (_, i) => i)));
+        const { byGroup } = onMatchData.mock.calls[0][0];
+        expect(Object.keys(byGroup)).toHaveLength(201);
+        expect(warn).not.toHaveBeenCalled();
+    });
+
+    test('groupId 1 and "1" are the same group, so they warn', async () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        await renderAsync(
+            <HighlightSearchProvider searchString="x">
+                <HighlightSearchWrapper groupId={1}>x</HighlightSearchWrapper>
+                <HighlightSearchWrapper groupId="1">x</HighlightSearchWrapper>
+            </HighlightSearchProvider>,
+        );
+        expect(warn).toHaveBeenCalledTimes(1);
+    });
 });

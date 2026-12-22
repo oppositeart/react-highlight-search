@@ -3,6 +3,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { chunksOf } from "../test/dom";
 import { findMatches } from "./findMatches";
 import { applyHighlight } from "./highlight";
+import { buildTextModel } from "./textModel";
 
 const options = {
     ignoreCase: true,
@@ -110,4 +111,23 @@ describe("applyHighlight", () => {
         );
         expect(highlighted[0].spans[0].className).toBe("hlsearch-term-0");
     });
+});
+
+test("matches in SVG text stay visible", () => {
+    const box = document.body.appendChild(document.createElement("div"));
+    box.innerHTML = `<svg width="200" height="30"><text y="20">find me</text></svg>`;
+    const text = box.querySelector("text")!;
+    const width = text.getBBox().width;
+    const chunks = buildTextModel(box, { mode: "inline", ignoreSelector: "" });
+    const matches = findMatches(chunks, "find", {
+        ignoreCase: true,
+        minLength: 1,
+        wordMatch: "anywhere",
+    });
+    const { restore } = applyHighlight(chunks, matches, "hl");
+    expect(text.querySelector(".hl")!.textContent).toBe("find");
+    expect(text.getBBox().width).toBeCloseTo(width, 0);
+    restore();
+    expect(text.innerHTML).toBe("find me");
+    box.remove();
 });

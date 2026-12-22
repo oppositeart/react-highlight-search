@@ -51,4 +51,22 @@ describe("isInView", () => {
     test("an element that is not rendered", () => {
         expect(isInView(rangeIn("<p id='t' hidden>text</p>"))).toBe(false);
     });
+
+    test("the body scrolls by itself when <html> has its own overflow", () => {
+        const root = document.documentElement;
+        root.style.cssText = "height:100%;overflow:hidden";
+        document.body.style.cssText =
+            "height:100px;min-height:0;overflow:auto;margin:0";
+        try {
+            const range = rangeIn(
+                "<div style='height:150px'></div><p id='t'>text</p>",
+            );
+            expect(isInView(range)).toBe(false);
+            document.body.scrollTop = 200;
+            expect(isInView(range)).toBe(true);
+        } finally {
+            root.removeAttribute("style");
+            document.body.removeAttribute("style");
+        }
+    });
 });

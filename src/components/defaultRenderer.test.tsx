@@ -242,4 +242,61 @@ describe("default renderer", () => {
             expect(match.range.toString()).toBe("");
         });
     });
+
+    test.each([
+        ["spanClassName", { spanClassName: "mine" }, ".mine"],
+        ["activeClassName", { activeClassName: "mine" }, ".mine"],
+    ])(
+        "own %s is a CSS class, so it switches to tags",
+        async (_, props, css) => {
+            const { container } = await renderAsync(
+                <HighlightSearchProvider searchString="b" {...props}>
+                    <HighlightSearchWrapper>
+                        <p>a b</p>
+                    </HighlightSearchWrapper>
+                </HighlightSearchProvider>,
+            );
+            expect(container.querySelector(css)!.textContent).toBe("b");
+        },
+    );
+
+    test("the default names and an explicit renderer stay in highlight mode", async () => {
+        const { container } = await renderAsync(
+            <HighlightSearchProvider
+                searchString="b"
+                spanClassName="hlsearch-span-el"
+                activeClassName="hlsearch-span-el--active"
+            >
+                <HighlightSearchWrapper>
+                    <p>a b</p>
+                </HighlightSearchWrapper>
+                <HighlightSearchWrapper
+                    renderer="highlight"
+                    spanClassName="mine"
+                >
+                    <p>b</p>
+                </HighlightSearchWrapper>
+            </HighlightSearchProvider>,
+        );
+        expect(container.querySelectorAll("p span")).toHaveLength(0);
+        expect(highlighted("mine")).toEqual(["b"]);
+    });
+
+    test("a wrapper's search doesn't redo the highlights of the others", async () => {
+        const view = (searchString: string) => (
+            <HighlightSearchProvider searchString={searchString}>
+                {Array.from({ length: 50 }, (_, i) => (
+                    <HighlightSearchWrapper key={i}>
+                        <p>bb</p>
+                    </HighlightSearchWrapper>
+                ))}
+            </HighlightSearchProvider>
+        );
+        const { rerender } = await renderAsync(view("bb"));
+        const add = vi.spyOn(Highlight.prototype, "add");
+        await act(async () => rerender(view("b")));
+        expect(highlighted("hlsearch-span-el")).toHaveLength(100);
+        // 100 matches under two names, and the active one
+        expect(add.mock.calls.length).toBeLessThan(250);
+    });
 });

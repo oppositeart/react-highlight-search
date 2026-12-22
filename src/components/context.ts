@@ -3,9 +3,10 @@ import { createContext } from "react";
 import { GroupId, SearchResult, SearchSettings, Step } from "../types";
 import { GroupResult } from "./results";
 
-// Why a group searched: the first search after mount, a change of its terms
-// or settings, or a rerun because the content changed / refresh() was called
-export type SearchReason = "mount" | "settings" | "content";
+// Why a group searched: the first search after mount, a change of what it
+// searches for, or a rerun for the same terms: the content or the look of the
+// highlights changed, or refresh() was called
+export type SearchReason = "mount" | "terms" | "rerun";
 
 // What a wrapper registers with the provider
 export type GroupEntry = {

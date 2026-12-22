@@ -13,7 +13,7 @@ import {
     ACTIVE_PRIORITY,
     createHighlightLayer,
     HighlightLayer,
-    positionOf,
+    paintedOf,
     supportsHighlightApi,
 } from "../core/highlightApi";
 import { scrollToRange } from "../core/scrollToRange";
@@ -44,7 +44,12 @@ import {
     SearchReason,
 } from "./context";
 import { GroupResult, toMatches, toSearchResult } from "./results";
-import { DEFAULT_SETTINGS, hasStyle, pickSettings } from "./settings";
+import {
+    DEFAULT_SETTINGS,
+    hasStyle,
+    isOwnName,
+    pickSettings,
+} from "./settings";
 
 export type HighlightSearchProviderProps = Omit<
     SearchSettings,
@@ -81,7 +86,7 @@ const startOf = ({ spans }: Match): [Node, number] => {
     if (spans.length) {
         return [spans[0], 0];
     }
-    const { startContainer, startOffset } = positionOf(spans)!;
+    const { startContainer, startOffset } = paintedOf(spans)!.position;
     return [startContainer, startOffset];
 };
 
@@ -120,10 +125,13 @@ const HighlightSearchProvider = forwardRef<
     // Debounce the terms here, where they are set; wrappers get them applied
     const own = pickSettings({
         ...searchProps,
-        // Inline styles need elements
+        // Inline styles and the app's classes need elements
         renderer:
             searchProps.renderer ??
-            (hasStyle(activeStyle) ? "span" : undefined),
+            (hasStyle(activeStyle) ||
+            isOwnName(activeClassName, DEFAULT_ACTIVE_CLASS_NAME)
+                ? "span"
+                : undefined),
     });
     const termsKey = toKey(own.searchString ?? "");
     const appliedTermsKey = useDebouncedValue(
@@ -171,6 +179,8 @@ const HighlightSearchProvider = forwardRef<
     const [state, setState] = useState(EMPTY_RESULT);
     const stateRef = useRef(state);
     const activeRef = useRef<Match | null>(null);
+    // The scroll that waits for the next frame, a newer one replaces it
+    const scrollRef = useRef<object | null>(null);
     // Whether the user has moved to a match since the last search
     const movedRef = useRef(false);
     // Active match of the "highlight" renderer, which has no spans
@@ -207,9 +217,13 @@ const HighlightSearchProvider = forwardRef<
             if (cssText) {
                 warnNoInlineStyles();
             }
-            names.forEach(name =>
-                layer.set(name, [match.range], ACTIVE_PRIORITY),
-            );
+            // Like with classes: a name every match has stays as it is
+            const base = paintedOf(match.spans)?.names || [];
+            names
+                .filter(name => !base.includes(name))
+                .forEach(name =>
+                    layer.set(name, [match.range], ACTIVE_PRIORITY),
+                );
         }
         activeRef.current = match;
 
@@ -221,20 +235,27 @@ const HighlightSearchProvider = forwardRef<
     // Called by next(), prev() and goTo(). A new search scrolls only with
     // scrollOnSearch, so by default the page stays where it is while the
     // user types
-    const scrollTo = useCallback((match: Match) => {
+    const scrollToActiveMatch = useCallback(() => {
         const { scrollToActive: scroll } = latest.current;
 
         if (scroll === false) {
             return;
         }
 
-        // After the app had a chance to render what onActiveChange changed
+        const request = {};
+        scrollRef.current = request;
+
+        // After the app had a chance to render what onActiveChange changed.
+        // When that changed the text of the section too, it was searched
+        // again and the active match is a new object, so it's read here
         requestAnimationFrame(() => {
-            // A newer active match or a hidden one is not scrolled to
+            const match = activeRef.current;
+
             if (
                 !mountedRef.current ||
-                activeRef.current !== match ||
-                !match.range.getClientRects().length
+                scrollRef.current !== request ||
+                // Hidden
+                !match?.range.getClientRects().length
             ) {
                 return;
             }
@@ -326,8 +347,12 @@ const HighlightSearchProvider = forwardRef<
         commit(merged);
         activate(active, changed);
 
-        if (termsChanged && active && latest.current.scrollOnSearch) {
-            scrollTo(active);
+        if (termsChanged) {
+            // Not to a match of the previous search
+            scrollRef.current = null;
+            if (active && latest.current.scrollOnSearch) {
+                scrollToActiveMatch();
+            }
         }
 
         reported.forEach(entry => {
@@ -342,7 +367,7 @@ const HighlightSearchProvider = forwardRef<
         });
 
         latest.current.onMatchData?.(merged);
-    }, [activate, commit, scrollTo]);
+    }, [activate, commit, scrollToActiveMatch]);
 
     const schedule = useCallback(() => {
         dirtyRef.current = true;
@@ -355,7 +380,8 @@ const HighlightSearchProvider = forwardRef<
     const register = useCallback(
         (entry: GroupEntry) => {
             entriesRef.current.forEach(other => {
-                if (other.groupId === entry.groupId) {
+                // As text: byGroup has the same key for 1 and "1"
+                if (String(other.groupId) === String(entry.groupId)) {
                     warn(
                         `duplicate groupId "${entry.groupId}" in one HighlightSearchProvider`,
                     );
@@ -380,7 +406,7 @@ const HighlightSearchProvider = forwardRef<
             }
             resultsRef.current.set(entry, result);
             reportedRef.current.add(entry);
-            if (reason === "settings") {
+            if (reason === "terms") {
                 termsChangedRef.current = true;
             }
             schedule();
@@ -408,9 +434,9 @@ const HighlightSearchProvider = forwardRef<
                 commit({ ...current, current: index });
                 activate(match, true);
             }
-            scrollTo(match);
+            scrollToActiveMatch();
         },
-        [activate, commit, scrollTo],
+        [activate, commit, scrollToActiveMatch],
     );
 
     const step = useCallback(

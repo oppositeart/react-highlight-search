@@ -5,7 +5,8 @@ import { TextChunk } from "./textModel";
 
 // CSS Custom Highlight API: one registry per document (CSS.highlights).
 // Several providers or wrappers that use the same highlight name share one
-// Highlight; each layer adds and removes only its own ranges.
+// Highlight; each layer adds and removes only its own ranges. The registry
+// is the only shared state, so two copies of the library work together too.
 
 export type HighlightLayer = {
     // Replaces this layer's ranges under that name
@@ -13,13 +14,6 @@ export type HighlightLayer = {
     // Removes all ranges of this layer, other layers keep theirs
     clear(): void;
 };
-
-type SharedHighlight = {
-    highlight: Highlight;
-    owners: Map<HighlightLayer, AbstractRange[]>;
-};
-
-const shared = new Map<string, SharedHighlight>();
 
 // Old browsers don't have it. CSS.highlights belongs to one window, so it
 // can't show matches in another document (a popup or an iframe) either
@@ -29,70 +23,60 @@ export const supportsHighlightApi = (doc: Document = document) =>
     typeof Highlight === "function" &&
     doc === document;
 
-// Rebuilds one name from the ranges of all its layers
-const rebuild = (name: string) => {
-    const entry = shared.get(name);
+export const createHighlightLayer = (): HighlightLayer => {
+    const own = new Map<
+        string,
+        { highlight: Highlight; ranges: AbstractRange[] }
+    >();
 
-    if (!entry) {
-        return;
-    }
+    // Touches only the ranges of this layer, so the time doesn't depend on
+    // how many other wrappers there are
+    const remove = (name: string) => {
+        const entry = own.get(name);
 
-    entry.highlight.clear();
-    entry.owners.forEach(ranges =>
-        ranges.forEach(range => entry.highlight.add(range)),
-    );
-
-    if (entry.highlight.size) {
-        if (CSS.highlights.get(name) !== entry.highlight) {
-            CSS.highlights.set(name, entry.highlight);
+        if (!entry) {
+            return;
         }
-    } else {
-        if (CSS.highlights.get(name) === entry.highlight) {
+
+        const { highlight, ranges } = entry;
+        own.delete(name);
+
+        if (highlight.size === ranges.length) {
+            highlight.clear();
+        } else {
+            ranges.forEach(range => highlight.delete(range));
+        }
+        if (!highlight.size && CSS.highlights.get(name) === highlight) {
             CSS.highlights.delete(name);
         }
-        shared.delete(name);
-    }
-};
+    };
 
-export const createHighlightLayer = (): HighlightLayer => {
-    const names = new Set<string>();
-
-    const layer: HighlightLayer = {
+    return {
         set(name, ranges, priority = 0) {
-            if (!name) {
+            remove(name);
+
+            if (!name || !ranges.length) {
                 return;
             }
 
-            let entry = shared.get(name);
+            let highlight = CSS.highlights.get(name);
 
-            if (!entry) {
-                entry = { highlight: new Highlight(), owners: new Map() };
-                shared.set(name, entry);
+            if (!highlight) {
+                highlight = new Highlight();
+                CSS.highlights.set(name, highlight);
             }
 
-            entry.highlight.priority = priority;
-
-            if (ranges.length) {
-                entry.owners.set(layer, ranges);
-                names.add(name);
-            } else {
-                entry.owners.delete(layer);
-                names.delete(name);
+            highlight.priority = priority;
+            for (const range of ranges) {
+                highlight.add(range);
             }
-
-            rebuild(name);
+            own.set(name, { highlight, ranges });
         },
 
         clear() {
-            names.forEach(name => {
-                shared.get(name)?.owners.delete(layer);
-                rebuild(name);
-            });
-            names.clear();
+            Array.from(own.keys()).forEach(remove);
         },
     };
-
-    return layer;
 };
 
 // Base highlight < per-term highlights (custom colors) < active match
@@ -100,11 +84,17 @@ export const BASE_PRIORITY = 0;
 export const TERM_PRIORITY = 1;
 export const ACTIVE_PRIORITY = 2;
 
-// Where a match without spans is, by its (empty) spans array. Lets the
-// provider sort and compare matches without creating a live Range for each
-const positions = new WeakMap<HTMLSpanElement[], StaticRange>();
+// What is known about a match without spans, by its (empty) spans array
+type Painted = {
+    // Lets the provider sort matches without creating a live Range for each
+    position: StaticRange;
+    // The highlight names it has without being active
+    names: string[];
+};
 
-export const positionOf = (spans: HTMLSpanElement[]) => positions.get(spans);
+const painted = new WeakMap<HTMLSpanElement[], Painted>();
+
+export const paintedOf = (spans: HTMLSpanElement[]) => painted.get(spans);
 
 // The text can be shorter by now, until the search reruns
 const inside = (node: Node, offset: number) =>
@@ -138,9 +128,9 @@ export const applyHighlightApi = (
         byTerm.set(termIndex, list);
     });
 
-    splitClassNames(highlightName).forEach(name =>
-        layer.set(name, ranges, BASE_PRIORITY),
-    );
+    const names = splitClassNames(highlightName);
+
+    names.forEach(name => layer.set(name, ranges, BASE_PRIORITY));
     byTerm.forEach((list, termIndex) =>
         layer.set(TERM_CLASS_PREFIX + termIndex, list, TERM_PRIORITY),
     );
@@ -149,7 +139,7 @@ export const applyHighlightApi = (
         highlighted: matches.map(({ term, termIndex, text }, index) => {
             const spans: HTMLSpanElement[] = [];
             let range: Range | undefined;
-            positions.set(spans, ranges[index]);
+            painted.set(spans, { position: ranges[index], names });
 
             return {
                 term,

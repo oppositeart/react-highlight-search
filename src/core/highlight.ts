@@ -1,6 +1,6 @@
 import { splitClassNames } from "./classNames";
 import { SearchTerm } from "../types";
-import { RawMatch } from "./findMatches";
+import { RawMatch, segmentAt } from "./findMatches";
 import { TextChunk } from "./textModel";
 
 export const TERM_CLASS_PREFIX = "hlsearch-term-";
@@ -34,6 +34,17 @@ const spansRange = (spans: HTMLSpanElement[]) => {
     return range;
 };
 
+const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+
+// HTML elements are not shown inside SVG text, <tspan> is its span
+const createSpan = (parent: Node) =>
+    (parent as Element).namespaceURI === SVG_NAMESPACE
+        ? (document.createElementNS(
+              SVG_NAMESPACE,
+              "tspan",
+          ) as unknown as HTMLSpanElement)
+        : document.createElement("span");
+
 // Wraps every match in spans. New nodes are inserted before the original
 // text node, which stays in place holding the text after the last match,
 // so React can still update, move or remove the node it rendered.
@@ -46,17 +57,22 @@ export const applyHighlight = (
     const pieces = new Map<Text, Piece[]>();
 
     matches.forEach((match, index) => {
-        chunks[match.chunk].segments.forEach(({ node, start, end }) => {
-            if (match.start < end && match.end > start) {
-                const list = pieces.get(node) || [];
-                list.push({
-                    start: Math.max(match.start, start) - start,
-                    end: Math.min(match.end, end) - start,
-                    match: index,
-                });
-                pieces.set(node, list);
-            }
-        });
+        const chunk = chunks[match.chunk];
+
+        for (
+            let i = segmentAt(chunk, match.start, false);
+            i < chunk.segments.length && chunk.segments[i].start < match.end;
+            i++
+        ) {
+            const { node, start, end } = chunk.segments[i];
+            const list = pieces.get(node) || [];
+            list.push({
+                start: Math.max(match.start, start) - start,
+                end: Math.min(match.end, end) - start,
+                match: index,
+            });
+            pieces.set(node, list);
+        }
     });
 
     const spansByMatch: HTMLSpanElement[][] = matches.map(() => []);
@@ -82,7 +98,7 @@ export const applyHighlight = (
                 inserted.push(before);
             }
 
-            const span = document.createElement("span");
+            const span = createSpan(parent);
             span.classList.add(
                 ...classNames,
                 TERM_CLASS_PREFIX + matches[match].termIndex,
