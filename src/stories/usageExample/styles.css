@@ -235,7 +235,8 @@ ul {
     font-weight: bold;
 }
 
-.demo-stacked span {
+/* Only the words, not the <span> tags of the matches inside them */
+.demo-stacked [data-hlsearch-wrapper] > span {
     display: block;
 }
 

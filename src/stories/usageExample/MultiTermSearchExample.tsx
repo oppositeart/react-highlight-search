@@ -32,7 +32,8 @@ export const TERM_COLORS_CSS = `.hlsearch-term-0 { background-color: #ffe066; }
 .hlsearch-span-el--active { background-color: #ff9f1c; }
 ::highlight(hlsearch-term-0) { background-color: #ffe066; }
 ::highlight(hlsearch-term-1) { background-color: #b2f2bb; }
-::highlight(hlsearch-term-2) { background-color: #fcc2d7; }`;
+::highlight(hlsearch-term-2) { background-color: #fcc2d7; }
+::highlight(hlsearch-span-el--active) { background-color: #ff9f1c; }`;
 
 const MultiTermSearchExample = () => {
     const [inputValue, setInputValue] = useState<string>(

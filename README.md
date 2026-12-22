@@ -371,6 +371,7 @@ Override the default colors in your CSS. The first two rules style the default m
 ```css
 ::highlight(hlsearch-term-0) { background-color: #ffe066; }
 ::highlight(hlsearch-term-1) { background-color: #b2f2bb; }
+::highlight(hlsearch-span-el--active) { background-color: #ff9f1c; }
 
 /* the same for tags */
 .hlsearch-term-0 { background-color: #ffe066; }
