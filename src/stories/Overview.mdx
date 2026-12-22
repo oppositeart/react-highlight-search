@@ -1,0 +1,83 @@
+import { Canvas, Meta } from "@storybook/blocks";
+import * as AccordionStories from "./usageExample/AccordionExample.stories";
+
+<Meta title="Overview" />
+
+# React Highlight Search
+
+Fast search highlighting for React. It finds text anywhere inside your components, highlights it with the [CSS Custom Highlight API](https://developer.mozilla.org/en-US/docs/Web/API/CSS_Custom_Highlight_API), and lets users move between the matches. You wrap your markup and pass a search string, without changing the components inside.
+
+- **Fast.** 7,700 matches in 1,100 rows are found and painted in about 30 ms, about twice as fast as with `<span>` tags (measured in Chromium). The browser paints the matches itself, so no elements are added.
+- **Deep.** Finds text at any nesting level, also when a match is split between elements, like `Hello <b>World</b>`.
+- **One search for the whole page.** Counts the matches in all sections, tabs and accordions, and moves between them with `next()` and `prev()`.
+- **Flexible.** Several terms with their own colors, `RegExp`, whole words, and accents (`cafe` finds `café`).
+- **Small.** 8.6 kB gzipped, with no dependencies besides React. Works with React 16.14 and newer.
+- **Works in every modern browser.** Safari and old browsers get `<span>` tags automatically.
+
+<Canvas of={AccordionStories.Primary} sourceState="none" />
+
+## Quick start
+
+```bash
+npm install react-highlight-search
+```
+
+```jsx
+import { HighlightSearchWrapper } from "react-highlight-search";
+
+<HighlightSearchWrapper searchString="world">
+    <p>
+        Hello <b>World</b>!
+    </p>
+</HighlightSearchWrapper>;
+```
+
+To search several sections at once, or to move between matches, put the wrappers in a `HighlightSearchProvider`:
+
+```jsx
+<HighlightSearchProvider searchString={searchString}>
+    <SearchBar /> {/* useHighlightSearch(): total, current, next(), prev() */}
+    <HighlightSearchWrapper groupId="general">…</HighlightSearchWrapper>
+    <HighlightSearchWrapper groupId="security">…</HighlightSearchWrapper>
+</HighlightSearchProvider>
+```
+
+## Fast by default
+
+- **No DOM changes.** The matches are painted without extra elements, so there is less work for the browser and nothing that can break your layout. [See the story](?path=/story/example-highlightsearchwrapper--highlight-renderer)
+- **Tags where they are needed.** Safari, all iPhone and iPad browsers, and browsers without the API (before Chrome 105 or Firefox 140) get `<span>` tags automatically. Safari has the API, but leaves some matches unpainted.
+- **You choose the mode.** `renderer="span"` switches to tags, for all sections or for a single one, for example when you want padding or rounded corners. [See the story](?path=/story/example-highlightsearchwrapper--span-renderer), or switch `renderer` in the [deep search example](?path=/docs/example-deep-search-example--docs)
+
+## Finding text
+
+- **Deep search.** Finds text at any nesting level, also when a match is split between elements, like `Hello <b>World</b>`. `matchAcrossElements` sets how far a match can reach. [Try it](?path=/docs/example-deep-search-example--docs)
+- **Several terms.** Pass an array to search for all of them at once. Each term gets its own name to style, so it can have its own color. [Try it](?path=/docs/example-multi-term-search-example--docs)
+- **Patterns.** Strings are matched literally, so `.` or `(` are plain text. Pass a `RegExp` to find dates, emails or anything else with a pattern. [Try it](?path=/docs/example-regexp-and-accents-example--docs)
+- **Accents.** With `ignoreAccents`, `cafe` also finds `café`. [Try it](?path=/docs/example-regexp-and-accents-example--docs)
+- **Whole words.** `wordMatch` finds only whole words or word starts, in any alphabet. [See the story](?path=/story/example-highlightsearchwrapper--whole-words)
+- **Excluded content.** Anything with `data-hlsearch-ignore` is not searched. [See the story](?path=/story/example-highlightsearchwrapper--excluded-content)
+
+## Moving between matches
+
+- **One search for many sections.** The provider puts the matches of all wrappers in document order and counts them per section. It works with [accordions](?path=/docs/example-accordion-example--docs) and [tabs](?path=/docs/example-settings-tabs-example--docs), also with closed ones, as long as they stay mounted.
+- **Navigation.** `next()`, `prev()` and `goTo()` come from the `useHighlightSearch()` hook or from a ref. [See the story](?path=/story/example-highlightsearchprovider--jump-to-match)
+- **Scrolling.** `next()`, `prev()` and `goTo()` scroll to the match. A new search doesn't, so the page doesn't jump while the user types. Turn that on with `scrollOnSearch`. Set your own options with `scrollToActive`, or turn all scrolling off with `false`. See [scrollToActive](?path=/story/example-highlightsearchprovider--scroll-to-active) and [scrollOnSearch](?path=/story/example-highlightsearchprovider--scroll-on-search)
+- **Not skipping match 1.** After a search, the first `next()` goes to match 1 if it isn't visible: off the screen or in a closed section. Turn this off with `startAtFirst: false`. [See the story](?path=/story/example-highlightsearchprovider--start-at-first)
+- **Changing content.** Highlights follow the content when it changes, and the active match stays the same when another section changes. [See the story](?path=/story/example-highlightsearchprovider--live-content)
+
+## Styling
+
+- **CSS.** Style the matches with `::highlight(hlsearch-span-el)`, or with `.hlsearch-span-el` when they are tags. Your own classes in `spanClassName` and `activeClassName` switch to tags, so any CSS works. [See the story](?path=/story/example-highlightsearchprovider--several-class-names)
+- **Inline styles.** `spanStyle` styles every match, `activeStyle` the active one. These need elements, so they switch to tags. [See the story](?path=/story/example-highlightsearchprovider--active-style)
+
+## Good to know
+
+- Works with React 16.14 and newer, and has no dependencies besides React.
+- Works in Next.js: the package is marked with `"use client"`.
+- TypeScript types are included.
+- `debounceMs` waits until the user stops typing, which helps on long pages.
+- `wordMatch` needs Safari 16.4 or newer.
+
+## All props
+
+See [HighlightSearchProvider](?path=/docs/example-highlightsearchprovider--docs) and [HighlightSearchWrapper](?path=/docs/example-highlightsearchwrapper--docs): they list all props, and you can change most of them and see the result. The full documentation is in the [README](https://github.com/oppositeart/react-highlight-search#readme), and the changes from 2.x are in the [changelog](https://github.com/oppositeart/react-highlight-search/blob/main/CHANGELOG.md).

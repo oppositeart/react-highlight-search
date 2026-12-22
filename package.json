@@ -1,7 +1,7 @@
 {
     "name": "react-highlight-search",
-    "version": "2.0.2",
-    "description": "Text highlight with deep search through DOM elements.",
+    "version": "3.0.0",
+    "description": "Fast search highlighting for React with the CSS Custom Highlight API: deep search through DOM elements, navigation between matches, and <span> tags as a fallback for old browsers.",
     "keywords": [
         "react",
         "highlight",
@@ -15,6 +15,8 @@
         "mark",
         "find",
         "find-in-page",
+        "search-navigation",
+        "css-highlight-api",
         "multi-term",
         "typescript",
         "react-component"
@@ -27,11 +29,31 @@
     },
     "homepage": "https://github.com/oppositeart/react-highlight-search#readme",
     "type": "module",
-    "main": "dist/index.cjs.js",
+    "main": "dist/index.cjs",
     "module": "dist/index.esm.mjs",
     "types": "dist/index.d.ts",
+    "exports": {
+        ".": {
+            "import": {
+                "types": "./dist/index.d.ts",
+                "default": "./dist/index.esm.mjs"
+            },
+            "require": {
+                "types": "./dist/index.d.cts",
+                "default": "./dist/index.cjs"
+            }
+        },
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "dist/index.cjs",
+        "dist/index.esm.mjs",
+        "dist/index.d.ts",
+        "dist/index.d.cts"
+    ],
     "scripts": {
-        "test": "echo \"Error: no test specified\" && exit 1",
+        "pretest": "npm --prefix test/react19 install --no-audit --no-fund --silent",
+        "test": "vitest run",
         "build": "rollup -c --environment NODE_ENV:development --bundleConfigAsCjs",
         "build:production": "rollup -c --environment NODE_ENV:production --bundleConfigAsCjs",
         "storybook": "storybook dev -p 6006",
@@ -53,14 +75,18 @@
         "@storybook/react": "^8.2.8",
         "@storybook/react-vite": "^8.2.8",
         "@storybook/test": "^8.2.8",
+        "@testing-library/react": "^12.1.5",
         "@types/node": "^20.14.12",
         "@types/react": "^18.3.3",
         "@types/react-dom": "^18.3.0",
+        "@vitest/browser": "^2.1.9",
         "eslint": "^9.17.0",
         "eslint-plugin-react": "^7.37.3",
         "eslint-plugin-react-hooks": "^5.1.0",
         "globals": "^15.14.0",
+        "playwright": "1.66.0",
         "react": "^16.14.0",
+        "react-code-blocks": "^0.1.6",
         "react-dom": "^16.14.0",
         "rollup": "^4.19.0",
         "rollup-plugin-dts": "^6.1.1",
@@ -69,7 +95,7 @@
         "storybook": "^8.2.8",
         "typescript": "^5.5.4",
         "typescript-eslint": "^8.18.2",
-        "react-code-blocks": "^0.1.6"
+        "vitest": "^2.1.9"
     },
     "peerDependencies": {
         "react": ">=16.14.0"

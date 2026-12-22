@@ -1,2 +1,7 @@
-export { HighlightSearchWrapper } from "./components";
-export { OnMatchDataPropsType, SearchStringType } from "./types";
+export { HighlightSearchProvider, HighlightSearchWrapper } from "./components";
+export type {
+    HighlightSearchProviderProps,
+    HighlightSearchWrapperProps,
+} from "./components";
+export { useHighlightSearch } from "./hooks/useHighlightSearch";
+export type * from "./types";

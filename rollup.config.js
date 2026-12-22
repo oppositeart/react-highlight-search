@@ -11,6 +11,13 @@ import packageJson from "./package.json";
 
 const devMode = env.NODE_ENV === "development";
 
+// For React Server Components (Next.js). Added after terser, which would
+// remove it, and before everything else in the file
+const useClient = () => ({
+    name: "use-client",
+    renderChunk: { order: "post", handler: code => `"use client";${code}` },
+});
+
 export default [
     {
         input: "src/index.ts",
@@ -40,19 +47,31 @@ export default [
                     module: true,
                     toplevel: true,
                     unsafe_arrows: true,
-                    drop_console: !devMode,
+                    // Keep console.warn: development warnings are guarded
+                    // by process.env.NODE_ENV for the app's bundler
+                    pure_funcs: devMode
+                        ? []
+                        : ["console.log", "console.info", "console.debug"],
                     drop_debugger: !devMode,
                 },
             }),
             postcss({
                 minimize: true,
+                // Before the app's styles, so they win
+                inject: { insertAt: "top" },
             }),
+            useClient(),
         ],
         external: ["react", "react-dom"],
     },
     {
         input: "src/index.ts",
-        output: [{ file: packageJson.types }],
+        // The same types twice: TypeScript takes .d.ts for ES modules here
+        // ("type": "module") and needs .d.cts for require()
+        output: [
+            { file: packageJson.types },
+            { file: packageJson.exports["."].require.types },
+        ],
         plugins: [dts.default()],
         external: [/\.css/],
     },

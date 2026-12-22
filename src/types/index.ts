@@ -1,35 +1,71 @@
-export type SearchStringType = string | string[];
+import type { CSSProperties, SyntheticEvent } from "react";
 
-export type MatchNodeDataType = {
-    index: number;
-    node: ChildNode;
-    startPos: number;
-    endPos: number;
+// A string is matched literally, a RegExp with its own flags
+export type SearchTerm = string | RegExp;
+export type SearchStringType = SearchTerm | SearchTerm[];
+
+export type MatchAcrossElements = "always" | "inline" | "never";
+export type WordMatch = "anywhere" | "wordStart" | "word";
+export type Renderer = "span" | "highlight";
+export type GroupId = string | number;
+
+export type SearchSettings = {
+    searchString?: SearchStringType;
+    ignoreCase?: boolean;
+    ignoreAccents?: boolean;
+    searchMinLength?: number;
+    matchAcrossElements?: MatchAcrossElements;
+    wordMatch?: WordMatch;
+    renderer?: Renderer;
+    debounceMs?: number;
+    ignoreSelector?: string;
+    spanClassName?: string;
+    spanStyle?: CSSProperties;
 };
 
-export type MatchNodeCombinedDataType = {
-    node: ChildNode;
-    positionsArr: { startPos: number; endPos: number }[];
+export type Match = {
+    groupId: GroupId;
+    // The search term that matched; for a RegExp an equal one,
+    // not the same object: use termIndex to tell terms apart
+    term: SearchTerm;
+    // Its index in searchString after removing duplicates and short terms
+    termIndex: number;
+    // The matched text
+    text: string;
+    // Covers the whole match, with any renderer
+    range: Range;
+    // Renderer "span": one match can be split into several spans; "highlight": []
+    spans: HTMLSpanElement[];
 };
 
-export type MatchDataControllerType = ({
-    index,
-    node,
-    startPos,
-    endPos,
-}: MatchNodeDataType) => void;
-
-export type ChangedNodeObjectType = {
-    newNodes: ChildNode[];
-    oldNode: ChildNode;
-    originText: string;
+export type SearchResult = {
+    // Number of matches, not spans
+    total: number;
+    // In document order
+    matches: Match[];
+    // Matches per group, 0 for registered groups without matches
+    byGroup: Record<GroupId, number>;
+    // Index in matches, -1 when there are none
+    current: number;
 };
 
-export type OnMatchDataPropsType = {
-    wrapperIndex: number;
-    matchesFound: number;
-    // Highlight spans added to the DOM, or null when nothing matched
-    spanElements: HTMLSpanElement[] | null;
+export type HighlightSearchWrapperHandle = {
+    element: HTMLElement | null;
+    refresh(): void;
 };
 
-export type OnMatchDataType = (matchData: OnMatchDataPropsType) => void;
+export type StepOptions = {
+    // The first step after a search goes to the first match if it can't be
+    // seen, instead of skipping it. false: always go on to the next match
+    startAtFirst?: boolean;
+};
+
+// Also takes an event, which is ignored, so onClick={next} works
+export type Step = (options?: StepOptions | SyntheticEvent | Event) => void;
+
+export type HighlightSearchProviderHandle = {
+    next: Step;
+    prev: Step;
+    goTo(index: number): void;
+    refresh(): void;
+};

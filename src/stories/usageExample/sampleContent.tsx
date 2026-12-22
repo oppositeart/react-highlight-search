@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useState } from "react";
+import React, { memo } from "react";
 
 import { SearchStringType } from "../../types";
 
@@ -98,7 +98,9 @@ const hasOuterTags = ({ tag, className }: SampleNode) =>
 
 const renderPreview = (node: SampleNode, depth = 1): React.ReactNode => {
     const tagLabel = (text: string) => (
-        <div className={`highlight-nesting-${depth}`}>{text}</div>
+        <div className={`highlight-nesting-${depth}`} data-hlsearch-ignore="">
+            {text}
+        </div>
     );
 
     const children = node.children.map((child, i) => {
@@ -174,29 +176,39 @@ const printNode = (node: SampleNode, depth: number): string[] => {
 // Code snippet that matches what the example currently shows
 export const buildCodeSnippet = (
     searchString: SearchStringType,
-    ignoreCase: boolean,
+    props: Record<string, unknown> = {},
 ) =>
     [
         'import React, { useState } from "react";',
-        'import { HighlightSearchWrapper } from "react-highlight-search";',
+        "import {",
+        `${INDENT}HighlightSearchProvider,`,
+        `${INDENT}HighlightSearchWrapper,`,
+        `${INDENT}useHighlightSearch,`,
+        '} from "react-highlight-search";',
         "",
-        "const [matchData, setMatchData] = useState(null);",
-        "",
-        "<HighlightSearchWrapper",
-        `${INDENT}searchString={${JSON.stringify(searchString)}}`,
-        `${INDENT}ignoreCase={${ignoreCase}}`,
-        `${INDENT}onMatchData={setMatchData}`,
-        ">",
-        ...printNode(SAMPLE_CONTENT, 1),
-        "</HighlightSearchWrapper>",
-        "",
-        "// Match navigation is not built in: use spanElements from onMatchData",
-        "const goToMatch = (index) => {",
-        `${INDENT}matchData?.spanElements?.[index]?.scrollIntoView({`,
-        `${INDENT}${INDENT}block: "center",`,
-        `${INDENT}${INDENT}behavior: "smooth",`,
-        `${INDENT}});`,
+        "const SearchBar = () => {",
+        `${INDENT}const { total, current, next, prev } = useHighlightSearch();`,
+        `${INDENT}return (`,
+        `${INDENT}${INDENT}<>`,
+        `${INDENT}${INDENT}${INDENT}{total ? current + 1 : 0} of {total}`,
+        `${INDENT}${INDENT}${INDENT}<button onClick={prev} disabled={!total}>↑</button>`,
+        `${INDENT}${INDENT}${INDENT}<button onClick={next} disabled={!total}>↓</button>`,
+        `${INDENT}${INDENT}</>`,
+        `${INDENT});`,
         "};",
+        "",
+        "<HighlightSearchProvider",
+        `${INDENT}searchString={${JSON.stringify(searchString)}}`,
+        ...Object.entries(props).map(
+            ([key, value]) =>
+                `${INDENT}${key}={${typeof value === "string" ? JSON.stringify(value) : value}}`,
+        ),
+        ">",
+        `${INDENT}<SearchBar />`,
+        `${INDENT}<HighlightSearchWrapper>`,
+        ...printNode(SAMPLE_CONTENT, 2),
+        `${INDENT}</HighlightSearchWrapper>`,
+        "</HighlightSearchProvider>",
     ].join("\n");
 
 // Toggle between the plain sample content and the version with its tags shown
@@ -213,9 +225,10 @@ export const HtmlPreviewToggle = memo(
         <>
             <div className="example-section-title">HTML Preview (example)</div>
             <p className="example-section-note">
-                Not part of HighlightSearchWrapper. Shows the wrapped markup
-                with its tags, so you can see that matches are found across
-                nested elements. Switching it re-renders the children, and the
+                Not part of the library. Shows the wrapped markup with its tags,
+                so you can see that matches are found across nested elements.
+                The tag labels have <code>data-hlsearch-ignore</code>, so they
+                are not searched. Switching it re-renders the children, and the
                 search re-runs automatically.
             </p>
             <div className="html-preview-toggle">
@@ -240,80 +253,3 @@ export const HtmlPreviewToggle = memo(
     ),
 );
 HtmlPreviewToggle.displayName = "HtmlPreviewToggle";
-
-const ACTIVE_CLASS_NAME = "active-match";
-
-// Prev / Next buttons that walk through the highlighted spans
-export const MatchNavigator = memo(
-    ({ spanElements }: { spanElements: HTMLSpanElement[] | null }) => {
-        const [activeIndex, setActiveIndex] = useState(0);
-
-        // Start from the first span after every search
-        useEffect(() => {
-            setActiveIndex(0);
-        }, [spanElements]);
-
-        useEffect(() => {
-            const span = spanElements?.[activeIndex];
-            span?.classList.add(ACTIVE_CLASS_NAME);
-
-            return () => {
-                span?.classList.remove(ACTIVE_CLASS_NAME);
-            };
-        }, [spanElements, activeIndex]);
-
-        const goTo = useCallback(
-            (step: number) => {
-                if (!spanElements?.length) {
-                    return;
-                }
-                const nextIndex =
-                    (activeIndex + step + spanElements.length) %
-                    spanElements.length;
-
-                setActiveIndex(nextIndex);
-                spanElements[nextIndex].scrollIntoView({
-                    block: "center",
-                    behavior: "smooth",
-                });
-            },
-            [activeIndex, spanElements],
-        );
-
-        const count = spanElements?.length || 0;
-
-        return (
-            <>
-                <div className="example-section-title">
-                    Match navigation (example)
-                </div>
-                <p className="example-section-note">
-                    Not built into HighlightSearchWrapper. This demo uses the{" "}
-                    <code>spanElements</code> array from{" "}
-                    <code>onMatchData</code> to scroll to and mark matches. See
-                    the end of the code below.
-                </p>
-                <div className="match-navigator">
-                    <button
-                        type="button"
-                        disabled={!count}
-                        onClick={() => goTo(-1)}
-                    >
-                        Prev
-                    </button>
-                    <span className="match-position">
-                        {count ? `${activeIndex + 1} of ${count}` : "0 of 0"}
-                    </span>
-                    <button
-                        type="button"
-                        disabled={!count}
-                        onClick={() => goTo(1)}
-                    >
-                        Next
-                    </button>
-                </div>
-            </>
-        );
-    },
-);
-MatchNavigator.displayName = "MatchNavigator";

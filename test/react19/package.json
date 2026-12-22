@@ -1,0 +1,9 @@
+{
+    "name": "react-highlight-search-react19-tests",
+    "private": true,
+    "description": "React 19 for the react19 Vitest project (StrictMode, createRoot). Installed by `npm test` (pretest).",
+    "devDependencies": {
+        "react": "19.3.1",
+        "react-dom": "19.3.1"
+    }
+}
