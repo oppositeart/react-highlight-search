@@ -74,7 +74,11 @@ describe("navigation", () => {
     test("current starts at 0 on new terms, -1 with no matches", async () => {
         const ref = createRef<HighlightSearchProviderHandle>();
         const view = (term: string) => (
-            <HighlightSearchProvider ref={ref} searchString={term}>
+            <HighlightSearchProvider
+                renderer="span"
+                ref={ref}
+                searchString={term}
+            >
                 <Status />
                 <HighlightSearchWrapper>
                     <p>x x x xy</p>
@@ -100,7 +104,7 @@ describe("navigation", () => {
     test("next/prev wrap around, goTo out of range is ignored", async () => {
         const ref = createRef<HighlightSearchProviderHandle>();
         await renderAsync(
-            <HighlightSearchProvider ref={ref} searchString="x">
+            <HighlightSearchProvider renderer="span" ref={ref} searchString="x">
                 <Status />
                 <HighlightSearchWrapper>
                     <p>x x x</p>
@@ -126,7 +130,11 @@ describe("navigation", () => {
     test("active spans get activeClassName, previous lose it", async () => {
         const ref = createRef<HighlightSearchProviderHandle>();
         const { container } = await renderAsync(
-            <HighlightSearchProvider ref={ref} searchString="lo Wo">
+            <HighlightSearchProvider
+                renderer="span"
+                ref={ref}
+                searchString="lo Wo"
+            >
                 <HighlightSearchWrapper>
                     <p>
                         Hello <b>World</b>
@@ -158,6 +166,7 @@ describe("navigation", () => {
         const ref = createRef<HighlightSearchProviderHandle>();
         const { container } = await renderAsync(
             <HighlightSearchProvider
+                renderer="span"
                 ref={ref}
                 searchString="x"
                 spanClassName="rounded  yellow"
@@ -187,6 +196,7 @@ describe("navigation", () => {
         const ref = createRef<HighlightSearchProviderHandle>();
         const { container } = await renderAsync(
             <HighlightSearchProvider
+                renderer="span"
                 ref={ref}
                 searchString="ab"
                 spanStyle={{
@@ -244,6 +254,7 @@ describe("navigation", () => {
             activeStyle?: React.CSSProperties,
         ) => (
             <HighlightSearchProvider
+                renderer="span"
                 ref={ref}
                 searchString="x"
                 spanStyle={spanStyle}
@@ -284,7 +295,11 @@ describe("navigation", () => {
 
     test("custom activeClassName", async () => {
         const { container } = await renderAsync(
-            <HighlightSearchProvider searchString="b" activeClassName="cur">
+            <HighlightSearchProvider
+                renderer="span"
+                searchString="b"
+                activeClassName="cur"
+            >
                 <HighlightSearchWrapper>
                     <p>abc</p>
                 </HighlightSearchWrapper>
@@ -299,6 +314,7 @@ describe("navigation", () => {
             const [open, setOpen] = useState<string | number>("a");
             return (
                 <HighlightSearchProvider
+                    renderer="span"
                     ref={ref}
                     searchString="x"
                     onActiveChange={(match: Match | null) => {
@@ -334,7 +350,7 @@ describe("navigation", () => {
     test("no scroll when the match stays hidden", async () => {
         const ref = createRef<HighlightSearchProviderHandle>();
         await renderAsync(
-            <HighlightSearchProvider ref={ref} searchString="x">
+            <HighlightSearchProvider renderer="span" ref={ref} searchString="x">
                 <HighlightSearchWrapper groupId="a">
                     <p>x</p>
                 </HighlightSearchWrapper>
@@ -354,6 +370,7 @@ describe("navigation", () => {
         const ref = createRef<HighlightSearchProviderHandle>();
         await renderAsync(
             <HighlightSearchProvider
+                renderer="span"
                 ref={ref}
                 searchString="x"
                 scrollToActive={false}
@@ -372,6 +389,7 @@ describe("navigation", () => {
         const ref = createRef<HighlightSearchProviderHandle>();
         await renderAsync(
             <HighlightSearchProvider
+                renderer="span"
                 ref={ref}
                 searchString="x"
                 scrollToActive={{ block: "center" }}
@@ -390,6 +408,7 @@ describe("navigation", () => {
         const onActiveChange = vi.fn();
         const view = (searchString: string, text: string) => (
             <HighlightSearchProvider
+                renderer="span"
                 searchString={searchString}
                 scrollToActive
                 onActiveChange={onActiveChange}
@@ -423,6 +442,7 @@ describe("navigation", () => {
         const onActiveChange = vi.fn();
         await renderAsync(
             <HighlightSearchProvider
+                renderer="span"
                 ref={ref}
                 searchString="x"
                 onActiveChange={onActiveChange}
@@ -451,6 +471,7 @@ describe("navigation", () => {
     test("scrollOnSearch scrolls to the first match of a new search only", async () => {
         const view = (searchString: string, text: string) => (
             <HighlightSearchProvider
+                renderer="span"
                 searchString={searchString}
                 scrollOnSearch
                 scrollToActive={{ block: "center" }}
@@ -486,6 +507,7 @@ describe("navigation", () => {
             const [open, setOpen] = useState<string | number>("a");
             return (
                 <HighlightSearchProvider
+                    renderer="span"
                     searchString={searchString}
                     scrollOnSearch
                     onActiveChange={match => match && setOpen(match.groupId)}
@@ -507,7 +529,11 @@ describe("navigation", () => {
 
     test("a section added later doesn't scroll with scrollOnSearch", async () => {
         const view = (more: boolean) => (
-            <HighlightSearchProvider searchString="x" scrollOnSearch>
+            <HighlightSearchProvider
+                renderer="span"
+                searchString="x"
+                scrollOnSearch
+            >
                 <HighlightSearchWrapper>
                     <p>x</p>
                 </HighlightSearchWrapper>
@@ -536,6 +562,7 @@ describe("navigation", () => {
             const ref = createRef<HighlightSearchProviderHandle>();
             const view = (searchString: string) => (
                 <HighlightSearchProvider
+                    renderer="span"
                     ref={ref}
                     searchString={searchString}
                     {...props}
@@ -554,6 +581,10 @@ describe("navigation", () => {
         test.each(["span", "highlight"] as const)(
             "goes to match 1 when it is off the screen (%s)",
             async renderer => {
+                // How a match without an element is scrolled to
+                const scrollBySpy = vi
+                    .spyOn(Element.prototype, "scrollBy")
+                    .mockImplementation(() => {});
                 const onActiveChange = vi.fn();
                 const { ref, search } = await setup({
                     renderer,
@@ -564,10 +595,12 @@ describe("navigation", () => {
                 await call(() => ref.current!.next());
                 await nextFrame();
                 expect(hookValue.current).toBe(0);
-                expect(scrollSpy).toHaveBeenCalledTimes(1);
+                expect(
+                    renderer === "span" ? scrollSpy : scrollBySpy,
+                ).toHaveBeenCalledTimes(1);
                 expect(onActiveChange).not.toHaveBeenCalled();
 
-                // scrollIntoView is mocked: match 1 is still off the
+                // Scrolling is mocked: match 1 is still off the
                 // screen, but only the first step goes to it
                 await call(() => ref.current!.next());
                 expect(hookValue.current).toBe(1);
@@ -611,7 +644,7 @@ describe("navigation", () => {
                 <button onClick={useHighlightSearch().next}>next</button>
             );
             const { getByText } = await renderAsync(
-                <HighlightSearchProvider searchString="x">
+                <HighlightSearchProvider renderer="span" searchString="x">
                     <Status />
                     <Next />
                     <HighlightSearchWrapper>
@@ -636,6 +669,7 @@ describe("navigation", () => {
                 close = () => setOpen(false);
                 return (
                     <HighlightSearchProvider
+                        renderer="span"
                         ref={ref}
                         searchString="x"
                         onActiveChange={match => {
@@ -717,6 +751,7 @@ describe("navigation", () => {
         const onActiveChange = vi.fn();
         const view = (text: string) => (
             <HighlightSearchProvider
+                renderer="span"
                 ref={ref}
                 searchString="x"
                 onActiveChange={onActiveChange}
@@ -811,7 +846,7 @@ describe("navigation", () => {
     test("only the active match gets a Range", async () => {
         const createRange = vi.spyOn(document, "createRange");
         await renderAsync(
-            <HighlightSearchProvider searchString="x">
+            <HighlightSearchProvider renderer="span" searchString="x">
                 <Status />
                 <HighlightSearchWrapper groupId="outer">
                     <p>x x x</p>
@@ -841,6 +876,7 @@ describe("navigation", () => {
         const onMatchData = vi.fn();
         const view = (groups: string[]) => (
             <HighlightSearchProvider
+                renderer="span"
                 ref={ref}
                 searchString="x"
                 onActiveChange={onActiveChange}
@@ -881,7 +917,7 @@ describe("navigation", () => {
         const one = vi.fn();
         const two = vi.fn();
         const view = (text: string) => (
-            <HighlightSearchProvider ref={ref} searchString="x">
+            <HighlightSearchProvider renderer="span" ref={ref} searchString="x">
                 <HighlightSearchWrapper groupId="one" onMatchData={one}>
                     <p>{text}</p>
                 </HighlightSearchWrapper>
@@ -904,6 +940,7 @@ describe("navigation", () => {
         const onMatchData = vi.fn();
         await renderAsync(
             <HighlightSearchProvider
+                renderer="span"
                 ref={ref}
                 searchString="x"
                 onMatchData={onMatchData}

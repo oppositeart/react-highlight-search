@@ -51,10 +51,15 @@ const ExampleWithSearch = () => {
     const [matchAcrossElements, setMatchAcrossElements] =
         useState<MatchAcrossElements>("inline");
     const [wordMatch, setWordMatch] = useState<WordMatch>("anywhere");
-    const [renderer, setRenderer] = useState<Renderer>("span");
+    const [renderer, setRenderer] = useState<Renderer>("highlight");
     const [debounceMs, setDebounceMs] = useState<number>(0);
     const [showHtml, setShowHtml] = useState<boolean>(false);
     const [result, setResult] = useState<SearchResult | null>(null);
+
+    const spans = (result?.matches || []).reduce(
+        (sum, match) => sum + match.spans.length,
+        0,
+    );
 
     return (
         <div className="main-wrapper">
@@ -106,7 +111,7 @@ const ExampleWithSearch = () => {
                             id="renderer"
                             label="renderer"
                             value={renderer}
-                            options={["span", "highlight"]}
+                            options={["highlight", "span"]}
                             onChange={setRenderer}
                         />
                         <div>
@@ -137,13 +142,8 @@ const ExampleWithSearch = () => {
                 <div className="header">Returned Data</div>
                 <div>
                     <div>total: {result?.total ?? 0}</div>
-                    <div>
-                        spans:{" "}
-                        {result?.matches.reduce(
-                            (sum, match) => sum + match.spans.length,
-                            0,
-                        ) ?? 0}
-                    </div>
+                    {/* Only with tags, highlight mode adds no elements */}
+                    {spans > 0 && <div>spans: {spans}</div>}
                     {searchString && !result?.total && (
                         <div className="no-matches">No matches</div>
                     )}

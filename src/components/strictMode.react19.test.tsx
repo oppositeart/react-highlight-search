@@ -44,6 +44,7 @@ test("provider reports results in StrictMode", async () => {
         root.render(
             <StrictMode>
                 <HighlightSearchProvider
+                    renderer="span"
                     searchString="a"
                     onMatchData={onMatchData}
                 >
@@ -72,7 +73,7 @@ test("navigation and content reruns work in StrictMode", async () => {
     const errors = vi.spyOn(console, "error");
     const view = (text: string) => (
         <StrictMode>
-            <HighlightSearchProvider ref={ref} searchString="x">
+            <HighlightSearchProvider renderer="span" ref={ref} searchString="x">
                 <Status />
                 <HighlightSearchWrapper>
                     <p>{text}</p>

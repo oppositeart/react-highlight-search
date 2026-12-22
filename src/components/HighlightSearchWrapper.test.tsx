@@ -21,6 +21,7 @@ describe("HighlightSearchWrapper", () => {
     test("renders exactly one element", () => {
         const { container } = render(
             <HighlightSearchWrapper
+                renderer="span"
                 searchString=""
                 as="ul"
                 className="x"
@@ -38,7 +39,7 @@ describe("HighlightSearchWrapper", () => {
 
     test("accepts several children and text", () => {
         const { container } = render(
-            <HighlightSearchWrapper searchString="b">
+            <HighlightSearchWrapper renderer="span" searchString="b">
                 abc
                 <p>bcd</p>
                 {"xyz"}
@@ -51,6 +52,7 @@ describe("HighlightSearchWrapper", () => {
         const onMatchData = vi.fn();
         const { rerender } = render(
             <HighlightSearchWrapper
+                renderer="span"
                 searchString=""
                 groupId="g"
                 onMatchData={onMatchData}
@@ -62,6 +64,7 @@ describe("HighlightSearchWrapper", () => {
 
         rerender(
             <HighlightSearchWrapper
+                renderer="span"
                 searchString="b"
                 groupId="g"
                 onMatchData={onMatchData}
@@ -91,7 +94,11 @@ describe("HighlightSearchWrapper", () => {
         const errors = vi.spyOn(console, "error");
         const onMatchData = vi.fn();
         const view = (text: string) => (
-            <HighlightSearchWrapper searchString="b" onMatchData={onMatchData}>
+            <HighlightSearchWrapper
+                renderer="span"
+                searchString="b"
+                onMatchData={onMatchData}
+            >
                 <p>{text}</p>
                 <p>x {text} y</p>
             </HighlightSearchWrapper>
@@ -117,7 +124,7 @@ describe("HighlightSearchWrapper", () => {
     test("React can remove and reorder highlighted nodes", async () => {
         const errors = vi.spyOn(console, "error");
         const view = (items: string[]) => (
-            <HighlightSearchWrapper searchString="b">
+            <HighlightSearchWrapper renderer="span" searchString="b">
                 {items.map(item => (
                     <span key={item}>
                         {item} b {item}
@@ -136,7 +143,11 @@ describe("HighlightSearchWrapper", () => {
     test("ignored subtree mutations do not rerun", async () => {
         const onMatchData = vi.fn();
         const view = (count: number) => (
-            <HighlightSearchWrapper searchString="b" onMatchData={onMatchData}>
+            <HighlightSearchWrapper
+                renderer="span"
+                searchString="b"
+                onMatchData={onMatchData}
+            >
                 <p>abc</p>
                 <span data-hlsearch-ignore="">{count} found</span>
             </HighlightSearchWrapper>
@@ -153,6 +164,7 @@ describe("HighlightSearchWrapper", () => {
         const onMatchData = vi.fn();
         const { container } = render(
             <HighlightSearchWrapper
+                renderer="span"
                 ref={ref}
                 searchString="b"
                 onMatchData={onMatchData}
@@ -171,6 +183,7 @@ describe("HighlightSearchWrapper", () => {
         const onMatchData = vi.fn();
         const view = (term: string) => (
             <HighlightSearchWrapper
+                renderer="span"
                 searchString={term}
                 onMatchData={onMatchData}
             >
@@ -187,7 +200,7 @@ describe("HighlightSearchWrapper", () => {
 
     test("matchAcrossElements and wordMatch are applied", () => {
         const { container, rerender } = render(
-            <HighlightSearchWrapper searchString="lo Wo">
+            <HighlightSearchWrapper renderer="span" searchString="lo Wo">
                 <p>
                     Hello <b>World</b>
                 </p>
@@ -196,6 +209,7 @@ describe("HighlightSearchWrapper", () => {
         expect(container.querySelectorAll(".hlsearch-span-el")).toHaveLength(2);
         rerender(
             <HighlightSearchWrapper
+                renderer="span"
                 searchString="lo Wo"
                 matchAcrossElements="never"
             >
@@ -206,7 +220,11 @@ describe("HighlightSearchWrapper", () => {
         );
         expect(container.querySelectorAll(".hlsearch-span-el")).toHaveLength(0);
         rerender(
-            <HighlightSearchWrapper searchString="orl" wordMatch="wordStart">
+            <HighlightSearchWrapper
+                renderer="span"
+                searchString="orl"
+                wordMatch="wordStart"
+            >
                 <p>
                     Hello <b>World</b>
                 </p>
@@ -219,9 +237,17 @@ describe("HighlightSearchWrapper", () => {
         const outer = vi.fn();
         const inner = vi.fn();
         render(
-            <HighlightSearchWrapper searchString="x" onMatchData={outer}>
+            <HighlightSearchWrapper
+                renderer="span"
+                searchString="x"
+                onMatchData={outer}
+            >
                 <p>x</p>
-                <HighlightSearchWrapper searchString="x" onMatchData={inner}>
+                <HighlightSearchWrapper
+                    renderer="span"
+                    searchString="x"
+                    onMatchData={inner}
+                >
                     <p>x</p>
                 </HighlightSearchWrapper>
             </HighlightSearchWrapper>,
@@ -233,9 +259,13 @@ describe("HighlightSearchWrapper", () => {
     test("inner wrapper highlighting does not rerun the outer one", async () => {
         const outer = vi.fn();
         const view = (term: string) => (
-            <HighlightSearchWrapper searchString="x" onMatchData={outer}>
+            <HighlightSearchWrapper
+                renderer="span"
+                searchString="x"
+                onMatchData={outer}
+            >
                 <p>x</p>
-                <HighlightSearchWrapper searchString={term}>
+                <HighlightSearchWrapper renderer="span" searchString={term}>
                     <p>xy</p>
                 </HighlightSearchWrapper>
             </HighlightSearchWrapper>
@@ -250,6 +280,7 @@ describe("HighlightSearchWrapper", () => {
     describe("debounceMs", () => {
         const view = (term: string, onMatchData: () => void, text = "abc") => (
             <HighlightSearchWrapper
+                renderer="span"
                 searchString={term}
                 debounceMs={300}
                 onMatchData={onMatchData}

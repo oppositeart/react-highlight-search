@@ -14,7 +14,6 @@ import {
     createHighlightLayer,
     HighlightLayer,
     supportsHighlightApi,
-    warnNoHighlightApi,
 } from "../core/highlightApi";
 import {
     setSpanStyle,
@@ -236,13 +235,11 @@ const HighlightSearchWrapper = forwardRef<
             wordMatch: s.wordMatch,
         });
 
-        let useHighlightApi = s.renderer === "highlight";
-        if (useHighlightApi && !supportsHighlightApi()) {
-            warnNoHighlightApi();
-            useHighlightApi = false;
-        }
-
-        if (matches.length && useHighlightApi) {
+        if (
+            matches.length &&
+            s.renderer === "highlight" &&
+            supportsHighlightApi(element.ownerDocument)
+        ) {
             layerRef.current = layerRef.current || createHighlightLayer();
             highlightRef.current = applyHighlightApi(
                 layerRef.current,

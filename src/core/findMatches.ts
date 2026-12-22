@@ -234,14 +234,18 @@ export const locate = (chunk: TextChunk, offset: number, atEnd: boolean) => {
 };
 
 // A Range covering the whole match, in the DOM as the text model saw it
-export const toRange = (chunks: TextChunk[], match: RawMatch): Range => {
+export const toStaticRange = (
+    chunks: TextChunk[],
+    match: RawMatch,
+): StaticRange => {
     const chunk = chunks[match.chunk];
     const start = locate(chunk, match.start, false);
     const end = locate(chunk, match.end, true);
-    const range = document.createRange();
 
-    range.setStart(start.node, start.offset);
-    range.setEnd(end.node, end.offset);
-
-    return range;
+    return new StaticRange({
+        startContainer: start.node,
+        startOffset: start.offset,
+        endContainer: end.node,
+        endOffset: end.offset,
+    });
 };

@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 import { SearchSettings } from "../types";
 
 export type ResolvedSettings = Required<SearchSettings>;
@@ -9,7 +11,7 @@ export const DEFAULT_SETTINGS: ResolvedSettings = {
     searchMinLength: 1,
     matchAcrossElements: "inline",
     wordMatch: "anywhere",
-    renderer: "span",
+    renderer: "highlight",
     debounceMs: 0,
     ignoreSelector: "[data-hlsearch-ignore]",
     spanClassName: "hlsearch-span-el",
@@ -33,8 +35,21 @@ export const pickSettings = (props: SearchSettings): SearchSettings => {
     return settings as SearchSettings;
 };
 
+export const hasStyle = (style: CSSProperties | undefined) =>
+    Object.values(style || {}).some(
+        value => value !== undefined && value !== null && value !== "",
+    );
+
 // Later layers override earlier ones, defaults fill the rest
 export const resolveSettings = (
     ...layers: SearchSettings[]
-): ResolvedSettings =>
-    Object.assign({}, DEFAULT_SETTINGS, ...layers.map(pickSettings));
+): ResolvedSettings => {
+    const own: SearchSettings = Object.assign({}, ...layers.map(pickSettings));
+
+    return {
+        ...DEFAULT_SETTINGS,
+        // Inline styles need elements
+        ...(hasStyle(own.spanStyle) && { renderer: "span" }),
+        ...own,
+    };
+};

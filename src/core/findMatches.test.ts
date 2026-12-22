@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import { chunksOf } from "../test/dom";
-import { findMatches, MatchOptions, toRange } from "./findMatches";
+import { findMatches, MatchOptions, toStaticRange } from "./findMatches";
 import { normalizeTerms } from "./terms";
 
 const defaults: MatchOptions = {
@@ -113,11 +113,19 @@ describe("findMatches", () => {
     });
 });
 
-describe("toRange", () => {
+// A StaticRange has no text of its own
+const textOf = (position: StaticRange) => {
+    const range = document.createRange();
+    range.setStart(position.startContainer, position.startOffset);
+    range.setEnd(position.endContainer, position.endOffset);
+    return range.toString();
+};
+
+describe("toStaticRange", () => {
     test("covers a match across text nodes", () => {
         const { chunks } = chunksOf("<p>Hello <b>World</b></p>");
         const [match] = findMatches(chunks, "lo Wo", defaults);
-        expect(toRange(chunks, match).toString()).toBe("lo Wo");
+        expect(textOf(toStaticRange(chunks, match))).toBe("lo Wo");
     });
 });
 
@@ -153,7 +161,7 @@ describe("ignoreAccents", () => {
             ...defaults,
             ignoreAccents: true,
         });
-        expect(toRange(chunks, match).toString()).toBe("nai\u0308ve");
+        expect(textOf(toStaticRange(chunks, match))).toBe("nai\u0308ve");
         expect(match.term).toBe("naive");
     });
 

@@ -6,7 +6,7 @@ import { HighlightSearchWrapper } from "./components";
 
 test("2.x wrapper highlights a match", () => {
     const { container } = render(
-        <HighlightSearchWrapper searchString="b">
+        <HighlightSearchWrapper renderer="span" searchString="b">
             <p>abc</p>
         </HighlightSearchWrapper>,
     );

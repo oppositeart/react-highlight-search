@@ -1,8 +1,7 @@
 import { splitClassNames } from "./classNames";
-import { RawMatch, toRange } from "./findMatches";
+import { RawMatch, toStaticRange } from "./findMatches";
 import { HighlightResult, TERM_CLASS_PREFIX } from "./highlight";
 import { TextChunk } from "./textModel";
-import { warn } from "./warn";
 
 // CSS Custom Highlight API: one registry per document (CSS.highlights).
 // Several providers or wrappers that use the same highlight name share one
@@ -10,22 +9,25 @@ import { warn } from "./warn";
 
 export type HighlightLayer = {
     // Replaces this layer's ranges under that name
-    set(name: string, ranges: Range[], priority?: number): void;
+    set(name: string, ranges: AbstractRange[], priority?: number): void;
     // Removes all ranges of this layer, other layers keep theirs
     clear(): void;
 };
 
 type SharedHighlight = {
     highlight: Highlight;
-    owners: Map<HighlightLayer, Range[]>;
+    owners: Map<HighlightLayer, AbstractRange[]>;
 };
 
 const shared = new Map<string, SharedHighlight>();
 
-export const supportsHighlightApi = () =>
+// Old browsers don't have it. CSS.highlights belongs to one window, so it
+// can't show matches in another document (a popup or an iframe) either
+export const supportsHighlightApi = (doc: Document = document) =>
     typeof CSS !== "undefined" &&
     !!CSS.highlights &&
-    typeof Highlight === "function";
+    typeof Highlight === "function" &&
+    doc === document;
 
 // Rebuilds one name from the ranges of all its layers
 const rebuild = (name: string) => {
@@ -98,27 +100,37 @@ export const BASE_PRIORITY = 0;
 export const TERM_PRIORITY = 1;
 export const ACTIVE_PRIORITY = 2;
 
-let warned = false;
+// Where a match without spans is, by its (empty) spans array. Lets the
+// provider sort and compare matches without creating a live Range for each
+const positions = new WeakMap<HTMLSpanElement[], StaticRange>();
 
-// "highlight" falls back to "span" without CSS.highlights; says so once
-export const warnNoHighlightApi = () => {
-    if (!warned) {
-        warned = true;
-        warn(
-            'CSS Custom Highlight API is not supported, renderer="highlight" falls back to "span"',
-        );
-    }
+export const positionOf = (spans: HTMLSpanElement[]) => positions.get(spans);
+
+// The text can be shorter by now, until the search reruns
+const inside = (node: Node, offset: number) =>
+    Math.min(offset, (node as Text).length);
+
+const toLiveRange = (position: StaticRange): Range => {
+    const { startContainer, startOffset, endContainer, endOffset } = position;
+    const range = document.createRange();
+
+    range.setStart(startContainer, inside(startContainer, startOffset));
+    range.setEnd(endContainer, inside(endContainer, endOffset));
+
+    return range;
 };
 
-// Same result as applyHighlight, without touching the DOM
+// Same result as applyHighlight, without touching the DOM. Uses static
+// ranges: the browser updates every live Range on every DOM change, which
+// makes removing content very slow with thousands of matches
 export const applyHighlightApi = (
     layer: HighlightLayer,
     chunks: TextChunk[],
     matches: RawMatch[],
     highlightName: string,
 ): HighlightResult => {
-    const ranges = matches.map(match => toRange(chunks, match));
-    const byTerm = new Map<number, Range[]>();
+    const ranges = matches.map(match => toStaticRange(chunks, match));
+    const byTerm = new Map<number, StaticRange[]>();
 
     matches.forEach(({ termIndex }, index) => {
         const list = byTerm.get(termIndex) || [];
@@ -134,13 +146,21 @@ export const applyHighlightApi = (
     );
 
     return {
-        highlighted: matches.map(({ term, termIndex, text }, index) => ({
-            term,
-            termIndex,
-            text,
-            range: ranges[index],
-            spans: [],
-        })),
+        highlighted: matches.map(({ term, termIndex, text }, index) => {
+            const spans: HTMLSpanElement[] = [];
+            let range: Range | undefined;
+            positions.set(spans, ranges[index]);
+
+            return {
+                term,
+                termIndex,
+                text,
+                spans,
+                get range() {
+                    return (range = range || toLiveRange(ranges[index]));
+                },
+            };
+        }),
         restore: () => layer.clear(),
     };
 };

@@ -39,7 +39,7 @@ const MultiTermSearchExample = () => {
         "Search, World, example",
     );
     const [ignoreCase, setIgnoreCase] = useState<boolean>(true);
-    const [renderer, setRenderer] = useState<Renderer>("span");
+    const [renderer, setRenderer] = useState<Renderer>("highlight");
     const [showHtml, setShowHtml] = useState<boolean>(false);
     const [result, setResult] = useState<SearchResult | null>(null);
 
@@ -60,9 +60,10 @@ const MultiTermSearchExample = () => {
                 <h3>Multi-term search</h3>
                 <p>
                     Pass an array of strings to highlight several terms at once.
-                    Type terms separated by commas. Every term gets the class
-                    (or highlight name) <code>hlsearch-term-&lt;index&gt;</code>
-                    , so each one can have its own color.
+                    Type terms separated by commas. Every term gets the
+                    highlight name (or class, with tags){" "}
+                    <code>hlsearch-term-&lt;index&gt;</code>, so each one can
+                    have its own color.
                 </p>
                 <style>{TERM_COLORS_CSS}</style>
                 <HighlightSearchProvider
@@ -101,8 +102,8 @@ const MultiTermSearchExample = () => {
                                         setRenderer(e.target.value as Renderer)
                                     }
                                 >
-                                    <option value="span">span</option>
                                     <option value="highlight">highlight</option>
+                                    <option value="span">span</option>
                                 </select>
                             </div>
                         </div>

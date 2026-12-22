@@ -13,8 +13,10 @@ import {
     ACTIVE_PRIORITY,
     createHighlightLayer,
     HighlightLayer,
+    positionOf,
     supportsHighlightApi,
 } from "../core/highlightApi";
+import { scrollToRange } from "../core/scrollToRange";
 import {
     setSpanStyle,
     toCssText,
@@ -42,7 +44,7 @@ import {
     SearchReason,
 } from "./context";
 import { GroupResult, toMatches, toSearchResult } from "./results";
-import { DEFAULT_SETTINGS, pickSettings } from "./settings";
+import { DEFAULT_SETTINGS, hasStyle, pickSettings } from "./settings";
 
 export type HighlightSearchProviderProps = Omit<
     SearchSettings,
@@ -74,11 +76,14 @@ const byDocumentPosition = (a: GroupEntry, b: GroupEntry) =>
         ? -1
         : 1;
 
-// Where a match starts, without creating a Range for matches with spans
-const startOf = (match: Match): [Node, number] =>
-    match.spans.length
-        ? [match.spans[0], 0]
-        : [match.range.startContainer, match.range.startOffset];
+// Where a match starts, without creating a Range
+const startOf = ({ spans }: Match): [Node, number] => {
+    if (spans.length) {
+        return [spans[0], 0];
+    }
+    const { startContainer, startOffset } = positionOf(spans)!;
+    return [startContainer, startOffset];
+};
 
 // Match objects are built anew for every result, but a match keeps its own
 // spans array until its group searches again, with any renderer
@@ -113,7 +118,13 @@ const HighlightSearchProvider = forwardRef<
     } = props;
 
     // Debounce the terms here, where they are set; wrappers get them applied
-    const own = pickSettings(searchProps);
+    const own = pickSettings({
+        ...searchProps,
+        // Inline styles need elements
+        renderer:
+            searchProps.renderer ??
+            (hasStyle(activeStyle) ? "span" : undefined),
+    });
     const termsKey = toKey(own.searchString ?? "");
     const appliedTermsKey = useDebouncedValue(
         termsKey,
@@ -227,11 +238,13 @@ const HighlightSearchProvider = forwardRef<
             ) {
                 return;
             }
-            const target =
-                match.spans[0] || match.range.startContainer.parentElement;
-            target?.scrollIntoView(
-                scroll === true ? DEFAULT_SCROLL_OPTIONS : scroll,
-            );
+            const options = scroll === true ? DEFAULT_SCROLL_OPTIONS : scroll;
+
+            if (match.spans.length) {
+                match.spans[0].scrollIntoView(options);
+            } else {
+                scrollToRange(match.range, options);
+            }
         });
     }, []);
 

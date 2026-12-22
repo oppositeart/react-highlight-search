@@ -101,7 +101,7 @@ import {
 | `searchMinLength` | `number` | `1` | Per term |
 | `matchAcrossElements` | `"always" \| "inline" \| "never"` | `"inline"` | See below |
 | `wordMatch` | `"anywhere" \| "wordStart" \| "word"` | `"anywhere"` | See below |
-| `renderer` | `"span" \| "highlight"` | `"span"` | See below |
+| `renderer` | `"highlight" \| "span"` | `"highlight"` | See below |
 | `debounceMs` | `number` | `0` | See below |
 | `ignoreSelector` | `string` | `"[data-hlsearch-ignore]"` | See below |
 | `spanClassName` | `string` | `"hlsearch-span-el"` | |
@@ -253,7 +253,8 @@ React style objects set on the highlight spans. `spanStyle` is a search setting 
 Inline styles win over classes, so with a `spanStyle` background the active match needs `activeStyle`.
 
 - Changing a style updates the existing spans: no new search, the active match stays.
-- `renderer="highlight"` has no elements to style: both are ignored, with a development warning.
+- They need elements: when `renderer` is not set, using either one switches to `"span"`. With an explicit
+  `renderer="highlight"` both are ignored, with a development warning.
 
 ### Class names
 
@@ -263,15 +264,17 @@ each name is registered as a highlight name.
 
 ### `renderer`
 
-- `"span"` (default): wraps matches in `<span>` elements, as in 2.x. Any CSS works on the spans.
-- `"highlight"`: uses the CSS Custom Highlight API. The library registers `Range`s under highlight names
+- `"span"`: wraps matches in `<span>` elements, as in 2.x. Any CSS works on the spans.
+- `"highlight"` (default): uses the CSS Custom Highlight API. The library registers `StaticRange`s (live
+  ranges make every DOM removal slow with thousands of matches) under highlight names
   and does not change the DOM at all: no split text nodes, no gaps in flex layouts, no mutations that
   React or the observer can see. Styling goes through `::highlight(name)`, which supports only a
   limited set of properties (color, background-color, text-decoration, text-shadow).
   Highlight names: `spanClassName`, `activeClassName` (higher priority) and `hlsearch-term-<i>`.
   `Match.spans` is empty; navigation, scrolling and visibility checks use `Match.range`.
-- When the browser has no `CSS.highlights`, `"highlight"` falls back to `"span"` and warns once in
-  development.
+- When the browser has no `CSS.highlights`, or the content is in another document, `"highlight"` falls
+  back to `"span"`.
+- Scrolling goes to the match's range, not to its parent element, which can be longer than the screen.
 - `CSS.highlights` is one registry per document. Several providers or standalone wrappers with the same
   names share one `Highlight` per name; each instance adds and removes only its own ranges.
 - Default styles are injected for both renderers.

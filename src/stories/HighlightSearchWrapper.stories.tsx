@@ -4,6 +4,8 @@ import { fn } from "@storybook/test";
 import { HighlightSearchWrapper } from "../components";
 import { jsx, shortenTrue } from "./showCode";
 
+import "./usageExample/styles.css";
+
 const meta = {
     title: "Example/HighlightSearchWrapper",
     component: HighlightSearchWrapper,
@@ -45,9 +47,9 @@ const meta = {
         },
         renderer: {
             control: "inline-radio",
-            options: ["span", "highlight"],
+            options: ["highlight", "span"],
             description:
-                '"span" wraps matches in <span> elements; "highlight" uses the CSS Custom Highlight API and does not change the DOM.',
+                '"highlight" uses the CSS Custom Highlight API and does not change the DOM. "span" wraps matches in `<span>` tags; old browsers always get them. Default "highlight", or "span" with `spanStyle`.',
         },
         debounceMs: {
             control: { type: "number", min: 0, step: 100 },
@@ -60,12 +62,12 @@ const meta = {
         spanClassName: {
             control: "text",
             description:
-                "Class name of the highlight <span> elements (highlight name with renderer highlight).",
+                "Name of the highlights for `::highlight()`, and the class of the `<span>` tags with renderer span.",
         },
         spanStyle: {
             control: "object",
             description:
-                "Inline style of the highlight <span> elements (no effect with renderer highlight).",
+                "Inline style of every match. Shows matches in `<span>` tags unless `renderer` is set.",
         },
         groupId: {
             control: "text",
@@ -177,6 +179,20 @@ export const HighlightRenderer: Story = {
         children: (
             <div style={{ display: "flex", gap: 8 }}>
                 Hello World, the DOM stays untouched.
+            </div>
+        ),
+    },
+};
+
+export const SpanRenderer: Story = {
+    args: {
+        searchString: "World",
+        renderer: "span",
+        spanClassName: "demo-rounded demo-green demo-bold",
+        children: (
+            <div>
+                Hello World, tags can have padding, rounded corners and bold
+                text.
             </div>
         ),
     },

@@ -5,7 +5,7 @@ import * as AccordionStories from "./usageExample/AccordionExample.stories";
 
 # React Highlight Search
 
-Highlights search matches anywhere inside your React components, and lets users move between them. You wrap your markup and pass a search string, without changing the components inside.
+Fast search highlighting for React. It finds text anywhere inside your components, highlights it with the [CSS Custom Highlight API](https://developer.mozilla.org/en-US/docs/Web/API/CSS_Custom_Highlight_API), and lets users move between the matches. You wrap your markup and pass a search string, without changing the components inside.
 
 <Canvas of={AccordionStories.Primary} sourceState="none" />
 
@@ -35,10 +35,16 @@ To search several sections at once, or to move between matches, put the wrappers
 </HighlightSearchProvider>
 ```
 
+## Fast by default
+
+- **No DOM changes.** The browser paints the matches itself, no elements are added. That is about twice as fast as wrapping them in tags, and it can't break your layout. [See the story](?path=/story/example-highlightsearchwrapper--highlight-renderer)
+- **Tags for old browsers.** Browsers without the API (before Chrome 105, Safari 17.2 or Firefox 140) get `<span>` tags automatically.
+- **You choose the mode.** `renderer="span"` switches to tags, for all sections or for a single one, for example when you want padding or rounded corners. [See the story](?path=/story/example-highlightsearchwrapper--span-renderer), or switch `renderer` in the [deep search example](?path=/docs/example-deep-search-example--docs)
+
 ## Finding text
 
 - **Deep search.** Finds text at any nesting level, also when a match is split between elements, like `Hello <b>World</b>`. `matchAcrossElements` sets how far a match can reach. [Try it](?path=/docs/example-deep-search-example--docs)
-- **Several terms.** Pass an array to search for all of them at once. Each term gets its own class, so it can have its own color. [Try it](?path=/docs/example-multi-term-search-example--docs)
+- **Several terms.** Pass an array to search for all of them at once. Each term gets its own name to style, so it can have its own color. [Try it](?path=/docs/example-multi-term-search-example--docs)
 - **Patterns.** Strings are matched literally, so `.` or `(` are plain text. Pass a `RegExp` to find dates, emails or anything else with a pattern. [Try it](?path=/docs/example-regexp-and-accents-example--docs)
 - **Accents.** With `ignoreAccents`, `cafe` also finds `café`. [Try it](?path=/docs/example-regexp-and-accents-example--docs)
 - **Whole words.** `wordMatch` finds only whole words or word starts, in any alphabet. [See the story](?path=/story/example-highlightsearchwrapper--whole-words)
@@ -54,9 +60,8 @@ To search several sections at once, or to move between matches, put the wrappers
 
 ## Styling
 
-- **Classes.** Override the default ones or pass your own with `spanClassName` and `activeClassName`. [See the story](?path=/story/example-highlightsearchprovider--several-class-names)
-- **Inline styles.** `spanStyle` styles every match, `activeStyle` the active one. [See the story](?path=/story/example-highlightsearchprovider--active-style)
-- **No DOM changes.** `renderer="highlight"` uses the CSS Custom Highlight API instead of `<span>` elements. Browsers without it get spans. [See the story](?path=/story/example-highlightsearchwrapper--highlight-renderer)
+- **CSS.** Style the matches with `::highlight(hlsearch-span-el)`, or with `.hlsearch-span-el` when they are tags. Use your own names with `spanClassName` and `activeClassName`. [See the story](?path=/story/example-highlightsearchprovider--several-class-names)
+- **Inline styles.** `spanStyle` styles every match, `activeStyle` the active one. These need elements, so they switch to tags. [See the story](?path=/story/example-highlightsearchprovider--active-style)
 
 ## Good to know
 

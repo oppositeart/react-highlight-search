@@ -52,19 +52,21 @@ const meta = {
         },
         renderer: {
             control: "inline-radio",
-            options: ["span", "highlight"],
+            options: ["highlight", "span"],
+            description:
+                '"highlight" uses the CSS Custom Highlight API, "span" wraps matches in `<span>` tags. Old browsers always get tags. Default "highlight", or "span" with `spanStyle` or `activeStyle`.',
         },
         debounceMs: { control: { type: "number", min: 0, step: 100 } },
         ignoreSelector: { control: "text" },
         spanClassName: {
             control: "text",
             description:
-                "Class of every match, or several separated by spaces.",
+                "Highlight name (or class, with tags) of every match. Can be several, separated by spaces.",
         },
         activeClassName: {
             control: "text",
             description:
-                "Added to the active match. Can be several classes too.",
+                "The same for the active match, added to `spanClassName`.",
         },
         spanStyle: {
             control: "object",
@@ -121,6 +123,7 @@ export const ActiveStyle: Story = {
 
 export const SeveralClassNames: Story = {
     args: {
+        renderer: "span",
         spanClassName: "demo-rounded demo-green",
         activeClassName: "demo-rounded demo-dark demo-bold",
     },

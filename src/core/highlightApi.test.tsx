@@ -33,7 +33,12 @@ const renderAsync = async (ui: React.ReactElement) => {
 const rangeTexts = (name: string) =>
     Array.from(
         (CSS.highlights.get(name) as Set<AbstractRange> | undefined) || [],
-    ).map(range => (range as Range).toString());
+    ).map(position => {
+        const range = document.createRange();
+        range.setStart(position.startContainer, position.startOffset);
+        range.setEnd(position.endContainer, position.endOffset);
+        return range.toString();
+    });
 
 describe("createHighlightLayer", () => {
     test("layers share a name, each removes only its own ranges", () => {
@@ -245,7 +250,7 @@ describe('renderer="highlight"', () => {
         expect(rangeTexts("hlsearch-span-el")).toEqual(["b", "b", "b"]);
     });
 
-    test("falls back to spans without CSS.highlights and warns once", async () => {
+    test("falls back to spans without CSS.highlights", async () => {
         const original = Object.getOwnPropertyDescriptor(CSS, "highlights");
         Object.defineProperty(CSS, "highlights", {
             value: undefined,
@@ -269,7 +274,7 @@ describe('renderer="highlight"', () => {
             expect(
                 container.querySelectorAll(".hlsearch-span-el--active"),
             ).toHaveLength(1);
-            expect(warn).toHaveBeenCalledTimes(1);
+            expect(warn).not.toHaveBeenCalled();
             cleanup();
         } finally {
             if (original) {

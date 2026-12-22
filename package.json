@@ -1,7 +1,7 @@
 {
     "name": "react-highlight-search",
     "version": "3.0.0",
-    "description": "Text highlight with deep search through DOM elements.",
+    "description": "Fast search highlighting for React with the CSS Custom Highlight API: deep search through DOM elements, navigation between matches, and <span> tags as a fallback for old browsers.",
     "keywords": [
         "react",
         "highlight",

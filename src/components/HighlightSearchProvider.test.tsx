@@ -39,7 +39,7 @@ const spans = (container: HTMLElement) =>
 describe("HighlightSearchProvider", () => {
     test("wrappers inherit settings", async () => {
         const { container } = await renderAsync(
-            <HighlightSearchProvider searchString="a">
+            <HighlightSearchProvider renderer="span" searchString="a">
                 <HighlightSearchWrapper>
                     <p>abc</p>
                 </HighlightSearchWrapper>
@@ -55,6 +55,7 @@ describe("HighlightSearchProvider", () => {
         const { container, rerender } = await renderAsync(<p />);
         const view = (ignoreAccents: boolean) => (
             <HighlightSearchProvider
+                renderer="span"
                 searchString="cafe"
                 ignoreAccents={ignoreAccents}
             >
@@ -76,6 +77,7 @@ describe("HighlightSearchProvider", () => {
         const onMatchData = vi.fn();
         const view = (term: RegExp) => (
             <HighlightSearchProvider
+                renderer="span"
                 searchString={["b", term]}
                 onMatchData={onMatchData}
             >
@@ -102,7 +104,11 @@ describe("HighlightSearchProvider", () => {
 
     test("wrapper settings override", async () => {
         const { container } = await renderAsync(
-            <HighlightSearchProvider searchString="a" spanClassName="hl">
+            <HighlightSearchProvider
+                renderer="span"
+                searchString="a"
+                spanClassName="hl"
+            >
                 <HighlightSearchWrapper>
                     <p>ab</p>
                 </HighlightSearchWrapper>
@@ -127,6 +133,7 @@ describe("HighlightSearchProvider", () => {
         const onMatchData = vi.fn();
         const view = (term: string) => (
             <HighlightSearchProvider
+                renderer="span"
                 searchString={term}
                 onMatchData={onMatchData}
             >
@@ -156,7 +163,11 @@ describe("HighlightSearchProvider", () => {
     test("matches are in document order across groups", async () => {
         const onMatchData = vi.fn();
         await renderAsync(
-            <HighlightSearchProvider searchString="x" onMatchData={onMatchData}>
+            <HighlightSearchProvider
+                renderer="span"
+                searchString="x"
+                onMatchData={onMatchData}
+            >
                 <HighlightSearchWrapper groupId="b">
                     <p>x</p>
                 </HighlightSearchWrapper>
@@ -172,7 +183,11 @@ describe("HighlightSearchProvider", () => {
     test("late-mounted wrapper is searched and placed in order", async () => {
         const onMatchData = vi.fn();
         const view = (groups: string[]) => (
-            <HighlightSearchProvider searchString="x" onMatchData={onMatchData}>
+            <HighlightSearchProvider
+                renderer="span"
+                searchString="x"
+                onMatchData={onMatchData}
+            >
                 {groups.map(id => (
                     <HighlightSearchWrapper key={id} groupId={id}>
                         <p>x {id}</p>
@@ -192,7 +207,11 @@ describe("HighlightSearchProvider", () => {
     test("nested wrapper owns its matches", async () => {
         const onMatchData = vi.fn();
         await renderAsync(
-            <HighlightSearchProvider searchString="x" onMatchData={onMatchData}>
+            <HighlightSearchProvider
+                renderer="span"
+                searchString="x"
+                onMatchData={onMatchData}
+            >
                 <HighlightSearchWrapper groupId="o">
                     <p>x</p>
                     <HighlightSearchWrapper groupId="i">
@@ -210,7 +229,11 @@ describe("HighlightSearchProvider", () => {
     test("matches of nested groups are in document order", async () => {
         const onMatchData = vi.fn();
         await renderAsync(
-            <HighlightSearchProvider searchString="x" onMatchData={onMatchData}>
+            <HighlightSearchProvider
+                renderer="span"
+                searchString="x"
+                onMatchData={onMatchData}
+            >
                 <HighlightSearchWrapper groupId="o">
                     <p>x1</p>
                     <HighlightSearchWrapper groupId="i">
@@ -236,6 +259,7 @@ describe("HighlightSearchProvider", () => {
         await renderAsync(
             <StrictMode>
                 <HighlightSearchProvider
+                    renderer="span"
                     searchString="a"
                     onMatchData={onMatchData}
                 >
@@ -257,7 +281,7 @@ describe("HighlightSearchProvider", () => {
     test("duplicate groupId warns", async () => {
         const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
         await renderAsync(
-            <HighlightSearchProvider searchString="a">
+            <HighlightSearchProvider renderer="span" searchString="a">
                 <HighlightSearchWrapper groupId="same">
                     <p>a</p>
                 </HighlightSearchWrapper>
@@ -273,7 +297,11 @@ describe("HighlightSearchProvider", () => {
     test("a content change reruns only that group", async () => {
         const onMatchData = vi.fn();
         const view = (text: string) => (
-            <HighlightSearchProvider searchString="a" onMatchData={onMatchData}>
+            <HighlightSearchProvider
+                renderer="span"
+                searchString="a"
+                onMatchData={onMatchData}
+            >
                 <HighlightSearchWrapper groupId="one">
                     <p>{text}</p>
                 </HighlightSearchWrapper>
@@ -300,6 +328,7 @@ describe("HighlightSearchProvider", () => {
         const onMatchData = vi.fn();
         const view = (term: string) => (
             <HighlightSearchProvider
+                renderer="span"
                 searchString={term}
                 debounceMs={300}
                 onMatchData={onMatchData}
@@ -328,7 +357,7 @@ describe("HighlightSearchProvider", () => {
     test("wrapper onMatchData reports its own group", async () => {
         const groupSpy = vi.fn();
         await renderAsync(
-            <HighlightSearchProvider searchString="a">
+            <HighlightSearchProvider renderer="span" searchString="a">
                 <HighlightSearchWrapper groupId="one">
                     <p>a</p>
                 </HighlightSearchWrapper>

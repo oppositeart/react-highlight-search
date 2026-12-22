@@ -1,6 +1,6 @@
 # React Highlight Search
 
-Highlight search matches anywhere inside your React components, and move between them.
+Fast search highlighting for React. Finds text anywhere inside your components, highlights it with the [CSS Custom Highlight API](https://developer.mozilla.org/en-US/docs/Web/API/CSS_Custom_Highlight_API) without changing the DOM, and lets users move between the matches. Old browsers get `<span>` tags instead.
 
 [![npm version](https://img.shields.io/npm/v/react-highlight-search.svg)](https://www.npmjs.com/package/react-highlight-search)
 [![bundle size](https://img.shields.io/bundlephobia/minzip/react-highlight-search)](https://bundlephobia.com/package/react-highlight-search)
@@ -16,15 +16,16 @@ Wrap any markup in `HighlightSearchWrapper`, pass a search string, and every mat
 
 ## Features
 
+- **Fast**: the browser paints the matches with the CSS Custom Highlight API, no elements are added. That is about twice as fast as wrapping them in tags: 7,700 matches in 1,100 rows take about 30 ms, painting included (measured in Chromium)
+- **Works in old browsers too**: they get `<span>` tags automatically, and you can [choose the mode](#renderers) yourself with `renderer`
 - **Deep search**: finds text at any nesting level, also across inline elements like `Hello <b>World</b>`
 - **One search, many sections**: a provider collects the results of every wrapper, counts matches per section and keeps them in document order
-- **Built-in navigation**: `next()`, `prev()`, `goTo()` and the current match from a hook or a ref; the active match gets its own class, and moving to a match scrolls it into view
-- **Multiple terms**, each with its own class, so every word can have its own color
+- **Built-in navigation**: `next()`, `prev()`, `goTo()` and the current match from a hook or a ref; the active match gets its own style, and moving to a match scrolls it into view
+- **Multiple terms**, each with its own name to style, so every word can have its own color
 - **Whole words or word starts**, with Unicode word boundaries (Cyrillic, Greek…)
 - **Literal matching**: characters like `.`, `(` or `$` are plain text; pass a `RegExp` when you want a pattern
 - **Accent-insensitive search**: `cafe` finds `café` with `ignoreAccents`
-- **Styling** with classes or inline styles
-- **Two renderers**: `<span>` elements, or the CSS Custom Highlight API, which doesn't touch the DOM at all
+- **Styling** with `::highlight()` rules, classes or inline styles
 - **Stays in sync**: highlights update when the wrapped content re-renders
 - **Excluding content** with one attribute, debounced typing, TypeScript types, no dependencies
 - Works with React 16.14 and newer
@@ -77,7 +78,7 @@ const App = () => {
 };
 ```
 
-The wrapper renders one `<div>` (change it with `as`) around its children. Every match is wrapped in a `<span class="hlsearch-span-el">`. The package ships a default style for this class (a light blue background) and for the active match (orange). See [Styling](#styling) to change them.
+The wrapper renders one `<div>` (change it with `as`) around its children. Matches get a light blue background, the active match an orange one. See [Styling](#styling) to change them, and [Renderers](#renderers) to choose between highlighting without DOM changes (the default) and `<span>` tags.
 
 ## Search across sections, with navigation
 
@@ -186,7 +187,7 @@ The library never opens or shows hidden content itself. It tells you which group
 - `next()` and `prev()` move through all matches in document order and wrap around. `goTo(index)` jumps to a match; an index out of range is ignored.
 - When the search terms change, `current` goes back to `0` (or `-1` without matches).
 - When content changes in another section, the active match stays the same one and `current` follows it, without scrolling. When its own section changes, `current` keeps its position, limited to the new number of matches.
-- When the active match changes, the provider adds `activeClassName` to its spans and calls `onActiveChange(match)`.
+- When the active match changes, the provider shows it with `activeClassName` and calls `onActiveChange(match)`.
 - `next()`, `prev()` and `goTo()` scroll to the match, `goTo()` even if it is already the active one. A new search doesn't scroll, so the page doesn't jump while the user types.
 - With `scrollOnSearch`, every new search scrolls to its first match too. The first render and content changes don't.
 - After a search, the first `next()` or `prev()` goes to the first match if it isn't visible, and to the next one if it is. "Not visible" means off the screen, scrolled out of view in a box, or in a closed section.
@@ -205,13 +206,13 @@ The library never opens or shows hidden content itself. It tells you which group
 | `searchMinLength` | `number` | `1` | Minimum length of a term before it is searched. Applies to each term. |
 | `matchAcrossElements` | `"always" \| "inline" \| "never"` | `"inline"` | Whether a match can cross element boundaries. See [below](#matchacrosselements). |
 | `wordMatch` | `"anywhere" \| "wordStart" \| "word"` | `"anywhere"` | Match anywhere, from the start of a word, or whole words. See [below](#wordmatch). |
-| `renderer` | `"span" \| "highlight"` | `"span"` | How matches are shown. See [Renderers](#renderers). |
+| `renderer` | `"highlight" \| "span"` | `"highlight"` | How matches are shown: with the CSS Custom Highlight API, or in `<span>` tags. See [Renderers](#renderers). |
 | `debounceMs` | `number` | `0` | Wait this long after the last change of `searchString`. See [Debounce](#debounce). |
 | `ignoreSelector` | `string` | `"[data-hlsearch-ignore]"` | Subtrees matching this selector are not searched. |
-| `spanClassName` | `string` | `"hlsearch-span-el"` | Class of the highlight spans, or several separated by spaces (highlight names with `renderer="highlight"`). |
-| `spanStyle` | `CSSProperties` | | Inline style of the highlight spans. See [Inline styles](#inline-styles). |
-| `activeClassName` | `string` | `"hlsearch-span-el--active"` | Added to every span of the active match, in addition to `spanClassName`. Can be several classes too. |
-| `activeStyle` | `CSSProperties` | | Inline style of the active match, on top of `spanStyle`. |
+| `spanClassName` | `string` | `"hlsearch-span-el"` | Name of the highlights for `::highlight()`, and the class of the `<span>` tags with `renderer="span"`. Can be several, separated by spaces. |
+| `spanStyle` | `CSSProperties` | | Inline style of every match. Uses tags, see [Inline styles](#inline-styles). |
+| `activeClassName` | `string` | `"hlsearch-span-el--active"` | The same for the active match, in addition to `spanClassName`. |
+| `activeStyle` | `CSSProperties` | | Inline style of the active match, on top of `spanStyle`. Uses tags too. |
 | `scrollToActive` | `boolean \| ScrollIntoViewOptions` | `{ block: "nearest" }` | Options for scrolling to a match. `false` turns all scrolling off. |
 | `scrollOnSearch` | `boolean` | `false` | Also scroll to the first match of every new search, not only on `next()`, `prev()` and `goTo()`. |
 | `onMatchData` | `(result: SearchResult) => void` | | Called once per search, after all wrappers have finished. |
@@ -255,11 +256,11 @@ type Match = {
     termIndex: number; // its index in searchString, after removing duplicates and terms that are too short
     text: string; // the matched text
     range: Range; // covers the whole match, with any renderer
-    spans: HTMLSpanElement[]; // the highlight spans; one match can be split into several. [] with renderer="highlight"
+    spans: HTMLSpanElement[]; // the <span> tags with renderer="span"; one match can be split into several. Empty in highlight mode
 };
 ```
 
-With `renderer="span"`, `range` is created when you first read it. Reading it for thousands of matches makes the next search slower, because the browser keeps every range up to date; use `spans` or `text` when they are enough.
+`range` is created when you first read it. Reading it for thousands of matches makes later changes of the page slower, because the browser keeps every range up to date; use `text` when it is enough.
 
 A wrapper's own `onMatchData` gets the same shape for its group, with `current` set to the active match's index within the group (or `-1`).
 
@@ -270,6 +271,7 @@ import type {
     Match,
     SearchResult,
     SearchStringType,
+    Renderer,
     HighlightSearchProviderHandle,
     HighlightSearchWrapperHandle,
 } from "react-highlight-search";
@@ -326,13 +328,20 @@ To search for a pattern typed by the user, create the `RegExp` yourself and catc
 
 Each term is matched on its own. Duplicate terms and terms shorter than `searchMinLength` are ignored. When two terms start at the same place, the longer one wins (`"cats"` over `"cat"`). A new array with the same terms on every render doesn't restart the search, so an inline array is fine.
 
-Every match reports its `term` and `termIndex`, and its highlights get the class `hlsearch-term-<termIndex>` (`hlsearch-term-0`, `hlsearch-term-1`…). With `["view", "export"]`, matches of `export` have `termIndex: 1` and the class `hlsearch-term-1`.
+Every match reports its `term` and `termIndex`, and gets the highlight name (or class, with tags) `hlsearch-term-<termIndex>`. With `["view", "export"]`, matches of `export` have `termIndex: 1` and the name `hlsearch-term-1`.
 
 ## Styling
 
-Override the default classes in your CSS:
+Override the default colors in your CSS. The first two rules style the default mode, the other two style the `<span>` tags, which old browsers get:
 
 ```css
+::highlight(hlsearch-span-el) {
+    background-color: #ffe066;
+}
+::highlight(hlsearch-span-el--active) {
+    background-color: #ff9f1c;
+}
+
 .hlsearch-span-el {
     background-color: #ffe066;
 }
@@ -341,11 +350,17 @@ Override the default classes in your CSS:
 }
 ```
 
-or pass your own class names with `spanClassName` and `activeClassName`.
+- `::highlight()` supports only `color`, `background-color`, `text-decoration` and `text-shadow`. For anything else, like padding, rounded corners or bold text, use [`renderer="span"`](#renderers).
+- Keep the two kinds of rules apart, as above: a browser that doesn't know `::highlight()` drops the whole rule it is in.
+- You can use your own names with `spanClassName` and `activeClassName`. They replace the default ones, so they need rules of both kinds too.
 
 ### A color per term
 
 ```css
+::highlight(hlsearch-term-0) { background-color: #ffe066; }
+::highlight(hlsearch-term-1) { background-color: #b2f2bb; }
+
+/* the same for tags */
 .hlsearch-term-0 { background-color: #ffe066; }
 .hlsearch-term-1 { background-color: #b2f2bb; }
 /* put the active rule after the term rules, so it wins */
@@ -364,34 +379,39 @@ or pass your own class names with `spanClassName` and `activeClassName`.
 
 `spanStyle` is set on every match, `activeStyle` on top of it on the active one. Both are React style objects, so `padding: 4` is `4px`. Changing them doesn't restart the search.
 
-Inline styles win over classes. If `spanStyle` sets a background, set one in `activeStyle` too, or the active match will look like the others. With `renderer="highlight"` there are no elements to style: use `::highlight()` in your CSS.
+Inline styles win over classes. If `spanStyle` sets a background, set one in `activeStyle` too, or the active match will look like the others.
+
+Inline styles need elements, so with `spanStyle` or `activeStyle` matches are shown in `<span>` tags, unless you set `renderer` yourself. With `renderer="highlight"` they have no effect.
 
 ### Flex layouts
 
-With the `"span"` renderer a highlight splits a text node into several nodes. In a flex container with `gap`, each part becomes a flex item, so gaps appear inside the text. Put text that sits in such a container into its own element (`<span>Label</span>`), or use `renderer="highlight"`.
+In the default mode the layout never changes. With `<span>` tags, a highlight splits a text node into several nodes. In a flex container with `gap`, each part becomes a flex item, so gaps appear inside the text. Put text that sits in such a container into its own element (`<span>Label</span>`) if you use tags.
 
 ## Renderers
 
-- `"span"` (default): wraps matches in `<span>` elements. Any CSS works on them.
-- `"highlight"`: uses the [CSS Custom Highlight API](https://developer.mozilla.org/en-US/docs/Web/API/CSS_Custom_Highlight_API). The DOM is not changed at all: no split text nodes, no gaps in flex layouts. `Match.spans` is empty; use `Match.range`.
+There are two ways to show matches, and `renderer` chooses between them, for a whole provider or for one wrapper:
 
-With `"highlight"`, matches are registered under highlight names, which you style with `::highlight()`:
-
-```css
-::highlight(hlsearch-span-el) {
-    background-color: #ffe066;
-}
-::highlight(hlsearch-span-el--active) {
-    background-color: #ff9f1c;
-}
-::highlight(hlsearch-term-1) {
-    background-color: #b2f2bb;
-}
+```jsx
+<HighlightSearchProvider searchString={searchString} renderer="span">
 ```
 
-The names are `spanClassName`, `activeClassName` (drawn on top) and `hlsearch-term-<termIndex>` (drawn above `spanClassName`). `::highlight()` supports only a few properties: `color`, `background-color`, `text-decoration` and `text-shadow`. Keep `::highlight()` rules apart from class rules: a browser that doesn't know `::highlight()` drops the whole rule it is in.
+| | `"highlight"` (default) | `"span"` |
+| --- | --- | --- |
+| How | [CSS Custom Highlight API](https://developer.mozilla.org/en-US/docs/Web/API/CSS_Custom_Highlight_API) | Wraps matches in `<span>` tags |
+| Speed | About twice as fast | |
+| DOM | Not changed at all: no split text nodes, no gaps in flex layouts | Text nodes are split |
+| Styling | `::highlight(name)`: colors, `text-decoration`, `text-shadow` | Any CSS |
+| `match.spans` | Empty, use `match.range` | The tags of the match |
+| Browsers | Chrome and Edge 105+, Safari 17.2+, Firefox 140+ | All |
 
-The API is supported in Chrome and Edge 105+, Safari 17.2+ and Firefox 140+. In a browser without it, `"highlight"` falls back to `"span"`. Default styles are included for both renderers. Several providers on one page share the highlight names; each one adds and removes only its own ranges.
+Without `renderer`, the library uses `"highlight"` and switches to tags by itself in two cases:
+
+- **The browser can't do it.** Old browsers get tags, also with `renderer="highlight"`. So does content rendered into another document, like an iframe or a popup window.
+- **You use [inline styles](#inline-styles)** (`spanStyle` or `activeStyle`), which need elements.
+
+Set `renderer="span"` when you want CSS that `::highlight()` doesn't support, or when your code needs the elements in `match.spans`.
+
+The highlight names are `spanClassName`, `hlsearch-term-<termIndex>` (drawn above it) and `activeClassName` (drawn on top). With tags, the same names are classes. Default styles are included for both. Several providers on one page share the highlight names; each one adds and removes only its own matches.
 
 ## Debounce
 
@@ -444,18 +464,19 @@ Inside a provider, `refresh()` is also available from `useHighlightSearch()`. A 
 | `index` | `groupId` |
 | `wrapperIndex` in match data | `match.groupId`, `byGroup` |
 | `matchesFound` | `total` |
-| `spanElements` | `matches[].spans` (use `matches.flatMap(m => m.spans)` for a flat list) |
+| `spanElements` | `matches[].spans` with `renderer="span"` (use `matches.flatMap(m => m.spans)` for a flat list), or `matches[].range` |
 | `setTriggerSearch` | `ref.current.refresh()`; the search reruns on its own when the content changes |
 | `children: ReactElement` | `children: ReactNode`, several children and text are fine |
 | Two nested `<div>`s around the children | One element, `<div>` by default, set with `as`, takes HTML attributes |
 | `onMatchData` called twice per search (first with 0) | Called once per search |
+| Matches are always wrapped in `<span class="hlsearch-span-el">` | Default `renderer="highlight"`: no tags. Add `::highlight()` rules for [your own styles](#styling), or set `renderer="span"` for the 2.x behavior |
 | Matches cross every element boundary | Default `matchAcrossElements="inline"`: matches stay within inline content. Use `"always"` for the 2.x behavior |
 | Hand-made previous/next navigation | `HighlightSearchProvider` + `useHighlightSearch()` |
 | Type `OnMatchDataPropsType` | `SearchResult` |
 
 ## Migrating from 1.x
 
-- **`matchParentElement` was removed** from the match data. Use `match.spans[0]?.closest(...)` or `match.range` instead.
+- **`matchParentElement` was removed** from the match data. Use `match.range.startContainer.parentElement` instead.
 - **Search strings are matched literally.** Characters like `.`, `*` or `(` used to act as regular expression syntax; now they are plain text.
 - **No manual re-trigger needed.** The search reruns on its own when the wrapped content or the options change.
 
