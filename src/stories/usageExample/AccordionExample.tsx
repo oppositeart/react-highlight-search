@@ -29,7 +29,7 @@ const CATEGORIES = [
     {
         id: "settings",
         title: "Settings",
-        items: ["Manage users", "Manage roles", "Audit log"],
+        items: ["Manage users", "Manage roles", "Audit log preview"],
     },
 ];
 
