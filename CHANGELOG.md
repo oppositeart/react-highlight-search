@@ -10,6 +10,7 @@
 - `setTriggerSearch` is removed. Use `ref.current.refresh()` on the wrapper or the provider; the search still reruns on its own when the content changes.
 - Matches no longer cross block elements by default: `matchAcrossElements` defaults to `"inline"`. Use `matchAcrossElements="always"` for the 2.x behavior.
 - `children` is now `ReactNode`: several children and plain text are allowed.
+- `package.json` has an `exports` map: only `react-highlight-search` itself can be imported, not files inside `dist`.
 
 ### New
 
@@ -29,6 +30,7 @@
 
 ### Fixes
 
+- The package loads in Node with `require()` and `import`, for example for server rendering or Jest. 2.x threw an error in both.
 - `onMatchData` is called once per search (2.x called it first with 0, then with the result).
 
 ## 2.0.2

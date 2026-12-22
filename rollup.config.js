@@ -56,7 +56,12 @@ export default [
     },
     {
         input: "src/index.ts",
-        output: [{ file: packageJson.types }],
+        // The same types twice: TypeScript takes .d.ts for ES modules here
+        // ("type": "module") and needs .d.cts for require()
+        output: [
+            { file: packageJson.types },
+            { file: packageJson.exports["."].require.types },
+        ],
         plugins: [dts.default()],
         external: [/\.css/],
     },
