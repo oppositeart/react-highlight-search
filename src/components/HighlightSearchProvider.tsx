@@ -20,6 +20,7 @@ import {
     toCssText,
     warnNoInlineStyles,
 } from "../core/spanStyles";
+import { isInView } from "../core/isInView";
 import { fromKey, normalizeTerms, toKey } from "../core/terms";
 import { warn } from "../core/warn";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
@@ -49,6 +50,7 @@ export type HighlightSearchProviderProps = Omit<
     activeClassName?: string;
     activeStyle?: React.CSSProperties;
     scrollToActive?: boolean | ScrollIntoViewOptions;
+    scrollOnSearch?: boolean;
     onMatchData?: (data: SearchResult) => void;
     onActiveChange?: (match: Match | null) => void;
     children?: React.ReactNode;
@@ -101,6 +103,7 @@ const HighlightSearchProvider = forwardRef<
         activeClassName = DEFAULT_ACTIVE_CLASS_NAME,
         activeStyle,
         scrollToActive = DEFAULT_SCROLL_OPTIONS,
+        scrollOnSearch = false,
         onMatchData,
         onActiveChange,
         children,
@@ -133,6 +136,7 @@ const HighlightSearchProvider = forwardRef<
         activeClassName,
         activeStyle,
         scrollToActive,
+        scrollOnSearch,
     });
     latest.current = {
         onMatchData,
@@ -140,6 +144,7 @@ const HighlightSearchProvider = forwardRef<
         activeClassName,
         activeStyle,
         scrollToActive,
+        scrollOnSearch,
     };
 
     const entriesRef = useRef(new Set<GroupEntry>());
@@ -153,6 +158,8 @@ const HighlightSearchProvider = forwardRef<
     const [state, setState] = useState(EMPTY_RESULT);
     const stateRef = useRef(state);
     const activeRef = useRef<Match | null>(null);
+    // Whether the user has moved to a match since the last search
+    const movedRef = useRef(false);
     // Active match of the "highlight" renderer, which has no spans
     const activeLayerRef = useRef<HighlightLayer>();
     const activeSpansRef = useRef<{
@@ -198,8 +205,9 @@ const HighlightSearchProvider = forwardRef<
         }
     }, []);
 
-    // Only next(), prev() and goTo() scroll. A new search doesn't, so the
-    // page stays where it is while the user types
+    // Called by next(), prev() and goTo(). A new search scrolls only with
+    // scrollOnSearch, so by default the page stays where it is while the
+    // user types
     const scrollTo = useCallback((match: Match) => {
         const { scrollToActive: scroll } = latest.current;
 
@@ -281,6 +289,7 @@ const HighlightSearchProvider = forwardRef<
             merged.current = -1;
         } else if (termsChanged || previous.current < 0) {
             merged.current = 0;
+            movedRef.current = false;
         } else if (kept >= 0) {
             merged.current = kept;
         } else {
@@ -302,6 +311,10 @@ const HighlightSearchProvider = forwardRef<
         commit(merged);
         activate(active, changed);
 
+        if (termsChanged && active && latest.current.scrollOnSearch) {
+            scrollTo(active);
+        }
+
         reported.forEach(entry => {
             const group = resultsRef.current.get(entry);
             if (group && entriesRef.current.has(entry)) {
@@ -314,7 +327,7 @@ const HighlightSearchProvider = forwardRef<
         });
 
         latest.current.onMatchData?.(merged);
-    }, [activate, commit]);
+    }, [activate, commit, scrollTo]);
 
     const schedule = useCallback(() => {
         dirtyRef.current = true;
@@ -373,6 +386,7 @@ const HighlightSearchProvider = forwardRef<
             }
 
             const match = current.matches[index];
+            movedRef.current = true;
 
             // The active match can be scrolled away, so scroll to it as well
             if (index !== current.current) {
@@ -386,10 +400,23 @@ const HighlightSearchProvider = forwardRef<
 
     const step = useCallback(
         (delta: number) => {
-            const { total, current } = stateRef.current;
-            if (total) {
-                goTo((current + delta + total) % total);
+            const { total, current, matches } = stateRef.current;
+
+            if (!total) {
+                return;
             }
+
+            // A new search doesn't scroll, so its first match can be off the
+            // screen: the first step goes there instead of skipping it. Not
+            // in a hidden section, which scrolling can't show
+            const { range } = matches[current];
+            const isFirstStop =
+                !movedRef.current &&
+                latest.current.scrollToActive !== false &&
+                range.getClientRects().length > 0 &&
+                !isInView(range);
+
+            goTo(isFirstStop ? current : (current + delta + total) % total);
         },
         [goTo],
     );

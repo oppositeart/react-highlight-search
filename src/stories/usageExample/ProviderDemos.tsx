@@ -155,6 +155,30 @@ export const LongText = () => (
     </div>
 );
 
+export const ScrollOnSearchDemo = (args: HighlightSearchProviderProps) => {
+    const [searchString, setSearchString] = useState("");
+
+    return (
+        <HighlightSearchProvider {...args} searchString={searchString}>
+            <p className="example-section-note">
+                Type a line, for example <code>Line 30</code>. The box scrolls
+                to the first match while you type.
+            </p>
+            <div className="search-bar">
+                <input
+                    className="search-input"
+                    aria-label="Search text"
+                    placeholder="Search..."
+                    value={searchString}
+                    onChange={e => setSearchString(e.target.value)}
+                />
+            </div>
+            <Navigator />
+            <LongText />
+        </HighlightSearchProvider>
+    );
+};
+
 // Names for "Show code": the build shortens the function names
 Navigator.displayName = "Navigator";
 Sections.displayName = "Sections";
@@ -162,3 +186,4 @@ MatchList.displayName = "MatchList";
 LiveContentDemo.displayName = "LiveContentDemo";
 RefreshDemo.displayName = "RefreshDemo";
 LongText.displayName = "LongText";
+ScrollOnSearchDemo.displayName = "ScrollOnSearchDemo";

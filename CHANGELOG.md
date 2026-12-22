@@ -15,7 +15,7 @@
 ### New
 
 - `HighlightSearchProvider`: shared search settings for several wrappers, one result for all of them in document order, matches per group.
-- Built-in navigation: `next()`, `prev()`, `goTo()`, `refresh()` from `useHighlightSearch()` or the provider's ref, an `activeClassName` on the active match, scrolling to a match when you move to it (`scrollToActive`) and `onActiveChange`.
+- Built-in navigation: `next()`, `prev()`, `goTo()`, `refresh()` from `useHighlightSearch()` or the provider's ref, an `activeClassName` on the active match, scrolling to a match when you move to it (`scrollToActive`), or already while typing (`scrollOnSearch`), and `onActiveChange`.
 - `matchAcrossElements`: `"always"`, `"inline"` or `"never"`.
 - `wordMatch`: `"anywhere"`, `"wordStart"` or `"word"`, with Unicode word boundaries.
 - A class per term (`hlsearch-term-<termIndex>`) and the matched `term` / `termIndex` on every match.

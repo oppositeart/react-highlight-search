@@ -187,7 +187,9 @@ The library never opens or shows hidden content itself. It tells you which group
 - When the search terms change, `current` goes back to `0` (or `-1` without matches).
 - When content changes in another section, the active match stays the same one and `current` follows it, without scrolling. When its own section changes, `current` keeps its position, limited to the new number of matches.
 - When the active match changes, the provider adds `activeClassName` to its spans and calls `onActiveChange(match)`.
-- Only `next()`, `prev()` and `goTo()` scroll. A new search doesn't, so the page doesn't jump while the user types. To scroll to the first match after a search, call `goTo(current)`: it scrolls to the match even if it is already the active one.
+- `next()`, `prev()` and `goTo()` scroll to the match, `goTo()` even if it is already the active one. A new search doesn't scroll, so the page doesn't jump while the user types.
+- With `scrollOnSearch`, every new search scrolls to its first match too. The first render and content changes don't.
+- After a search, the first `next()` or `prev()` goes to the first match if it is off the screen (or scrolled out of view in a box), so it isn't skipped. This doesn't apply to a match in a hidden section, or with `scrollToActive={false}`.
 
 ## Props
 
@@ -208,7 +210,8 @@ The library never opens or shows hidden content itself. It tells you which group
 | `spanStyle` | `CSSProperties` | | Inline style of the highlight spans. See [Inline styles](#inline-styles). |
 | `activeClassName` | `string` | `"hlsearch-span-el--active"` | Added to every span of the active match, in addition to `spanClassName`. Can be several classes too. |
 | `activeStyle` | `CSSProperties` | | Inline style of the active match, on top of `spanStyle`. |
-| `scrollToActive` | `boolean \| ScrollIntoViewOptions` | `{ block: "nearest" }` | Options for the scrolling of `next()`, `prev()` and `goTo()`. `false` turns it off. |
+| `scrollToActive` | `boolean \| ScrollIntoViewOptions` | `{ block: "nearest" }` | Options for scrolling to a match. `false` turns all scrolling off. |
+| `scrollOnSearch` | `boolean` | `false` | Also scroll to the first match of every new search, not only on `next()`, `prev()` and `goTo()`. |
 | `onMatchData` | `(result: SearchResult) => void` | | Called once per search, after all wrappers have finished. |
 | `onActiveChange` | `(match: Match \| null) => void` | | Called when the active match changes. |
 | `ref` | `HighlightSearchProviderHandle` | | `{ next(), prev(), goTo(index), refresh() }` |

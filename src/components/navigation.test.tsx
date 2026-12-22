@@ -448,6 +448,162 @@ describe("navigation", () => {
         expect(onActiveChange).not.toHaveBeenCalled();
     });
 
+    test("scrollOnSearch scrolls to the first match of a new search only", async () => {
+        const view = (searchString: string, text: string) => (
+            <HighlightSearchProvider
+                searchString={searchString}
+                scrollOnSearch
+                scrollToActive={{ block: "center" }}
+            >
+                <HighlightSearchWrapper>
+                    <p>{text}</p>
+                </HighlightSearchWrapper>
+            </HighlightSearchProvider>
+        );
+        const { rerender } = await renderAsync(view("", "a b b"));
+        await nextFrame();
+        expect(log).toEqual([]);
+
+        await rerender(view("b", "a b b"));
+        await nextFrame();
+        expect(log).toEqual(["scroll:b"]);
+        expect(scrollSpy).toHaveBeenCalledWith({ block: "center" });
+
+        // New content is not a new search, even if the active match changes
+        await rerender(view("b", "none"));
+        await nextFrame();
+        await rerender(view("b", "b again"));
+        await nextFrame();
+        expect(log).toEqual(["scroll:b"]);
+
+        await rerender(view("again", "b again"));
+        await nextFrame();
+        expect(log).toEqual(["scroll:b", "scroll:again"]);
+    });
+
+    test("scrollOnSearch waits for the app to open the section", async () => {
+        const App = ({ searchString }: { searchString: string }) => {
+            const [open, setOpen] = useState<string | number>("a");
+            return (
+                <HighlightSearchProvider
+                    searchString={searchString}
+                    scrollOnSearch
+                    onActiveChange={match => match && setOpen(match.groupId)}
+                >
+                    <HighlightSearchWrapper groupId="a" hidden={open !== "a"}>
+                        <p>one</p>
+                    </HighlightSearchWrapper>
+                    <HighlightSearchWrapper groupId="b" hidden={open !== "b"}>
+                        <p>two</p>
+                    </HighlightSearchWrapper>
+                </HighlightSearchProvider>
+            );
+        };
+        const { rerender } = await renderAsync(<App searchString="" />);
+        await rerender(<App searchString="two" />);
+        await nextFrame();
+        expect(log).toEqual(["scroll:two"]);
+    });
+
+    test("a section added later doesn't scroll with scrollOnSearch", async () => {
+        const view = (more: boolean) => (
+            <HighlightSearchProvider searchString="x" scrollOnSearch>
+                <HighlightSearchWrapper>
+                    <p>x</p>
+                </HighlightSearchWrapper>
+                {more && (
+                    <HighlightSearchWrapper>
+                        <p>x too</p>
+                    </HighlightSearchWrapper>
+                )}
+            </HighlightSearchProvider>
+        );
+        const { rerender } = await renderAsync(view(false));
+        await nextFrame();
+        log.length = 0;
+        await rerender(view(true));
+        await nextFrame();
+        expect(log).toEqual([]);
+    });
+
+    describe("the first step after a search", () => {
+        const setup = async (
+            props: Partial<
+                React.ComponentProps<typeof HighlightSearchProvider>
+            > = {},
+            top = 5000,
+        ) => {
+            const ref = createRef<HighlightSearchProviderHandle>();
+            const view = (searchString: string) => (
+                <HighlightSearchProvider
+                    ref={ref}
+                    searchString={searchString}
+                    {...props}
+                >
+                    <Status />
+                    <div style={{ height: top }} />
+                    <HighlightSearchWrapper>
+                        <p>x y x y x y</p>
+                    </HighlightSearchWrapper>
+                </HighlightSearchProvider>
+            );
+            const { rerender } = await renderAsync(view("x"));
+            return { ref, search: (s: string) => rerender(view(s)) };
+        };
+
+        test.each(["span", "highlight"] as const)(
+            "goes to match 1 when it is off the screen (%s)",
+            async renderer => {
+                const onActiveChange = vi.fn();
+                const { ref, search } = await setup({
+                    renderer,
+                    onActiveChange,
+                });
+                onActiveChange.mockClear();
+
+                await call(() => ref.current!.next());
+                await nextFrame();
+                expect(hookValue.current).toBe(0);
+                expect(scrollSpy).toHaveBeenCalledTimes(1);
+                expect(onActiveChange).not.toHaveBeenCalled();
+
+                // scrollIntoView is mocked: match 1 is still off the
+                // screen, but only the first step goes to it
+                await call(() => ref.current!.next());
+                expect(hookValue.current).toBe(1);
+                await call(() => ref.current!.prev());
+                expect(hookValue.current).toBe(0);
+                await call(() => ref.current!.prev());
+                expect(hookValue.current).toBe(2);
+
+                await search("y");
+                await call(() => ref.current!.prev());
+                expect(hookValue.current).toBe(0);
+                await call(() => ref.current!.prev());
+                expect(hookValue.current).toBe(2);
+            },
+        );
+
+        test("goes on when match 1 is on the screen", async () => {
+            const { ref } = await setup({}, 0);
+            await call(() => ref.current!.next());
+            expect(hookValue.current).toBe(1);
+        });
+
+        test("goes on after goTo()", async () => {
+            const { ref } = await setup();
+            await call(() => ref.current!.goTo(1));
+            await call(() => ref.current!.next());
+            expect(hookValue.current).toBe(2);
+        });
+
+        test("goes on with scrollToActive={false}", async () => {
+            const { ref } = await setup({ scrollToActive: false });
+            await call(() => ref.current!.next());
+            expect(hookValue.current).toBe(1);
+        });
+    });
+
     test("content rerun keeps current, clamped", async () => {
         const ref = createRef<HighlightSearchProviderHandle>();
         const onActiveChange = vi.fn();

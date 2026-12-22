@@ -110,6 +110,7 @@ import {
 | `activeStyle` | `CSSProperties` | | See below |
 | `activeClassName` | `string` | `"hlsearch-span-el--active"` | Added to every span of the active match, in addition to `spanClassName` |
 | `scrollToActive` | `boolean \| ScrollIntoViewOptions` | `{ block: "nearest" }` | `false` disables scrolling |
+| `scrollOnSearch` | `boolean` | `false` | Also scroll to the first match of every new search |
 | `onMatchData` | `(data: SearchResult) => void` | | Once per search, after all wrappers have finished |
 | `onActiveChange` | `(match: Match \| null) => void` | | When the active match changes |
 | `children` | `ReactNode` | | |
@@ -166,7 +167,10 @@ Called outside a provider it throws an error with a clear message.
   disappear before it (`current` follows it, no `onActiveChange`, no scroll). If its own section
   changed, `current` keeps its position, clamped to the new number of matches.
 - Only `next()`, `prev()` and `goTo()` scroll, also when the match is already the active one. A new
-  search does not scroll, so the page stays in place while the user types.
+  search does not scroll, so the page stays in place while the user types. With `scrollOnSearch` it
+  scrolls to its first match; the first render and content changes never scroll.
+- After a search, the first `next()` / `prev()` goes to the first match if it is rendered but out of view,
+  so it is not skipped. Not with `scrollToActive={false}`.
 - Order: on a change of the active match the provider adds `activeClassName` to its spans, calls
   `onActiveChange(match)`, and only then `next()` / `prev()` / `goTo()` scroll, **after the app had a chance to render**
   (next animation frame after the resulting React update). This lets the app open the section or switch

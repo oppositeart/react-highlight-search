@@ -11,6 +11,7 @@ import {
     MatchList,
     Navigator,
     RefreshDemo,
+    ScrollOnSearchDemo,
     Sections,
 } from "./usageExample/ProviderDemos";
 import demosSource from "./usageExample/ProviderDemos.tsx?raw";
@@ -77,6 +78,11 @@ const meta = {
             control: "object",
             description:
                 '`ScrollIntoViewOptions` for `next()`, `prev()` and `goTo()`, `false` turns scrolling off. Default `{ block: "nearest" }`.',
+        },
+        scrollOnSearch: {
+            control: "boolean",
+            description:
+                "Also scroll to the first match of every new search. Default `false`.",
         },
         onMatchData: {
             description:
@@ -149,4 +155,10 @@ export const ScrollToActive: Story = {
             <LongText />
         </HighlightSearchProvider>
     ),
+};
+
+export const ScrollOnSearch: Story = {
+    parameters: showWith("Navigator", "LongText", "ScrollOnSearchDemo"),
+    args: { searchString: "", scrollOnSearch: true },
+    render: args => <ScrollOnSearchDemo {...args} />,
 };
