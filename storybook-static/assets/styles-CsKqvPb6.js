@@ -1,1 +1,0 @@
-import{r as t}from"./index-Cp6HKLZC.js";import{N as e}from"./showCode-D7YV8uGO.js";const s=()=>{const r=t.useContext(e);if(!r)throw new Error("useHighlightSearch must be used inside a HighlightSearchProvider");return r};export{s as u};

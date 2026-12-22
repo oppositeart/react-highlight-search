@@ -8,9 +8,8 @@ const isOnScreen = ({ range }: Match) => {
     return height > 0 && top >= 0 && bottom <= window.innerHeight;
 };
 
-// Search input with a counter and ↑/↓ buttons. Must be rendered inside a
-// HighlightSearchProvider with scrollToActive={false}: this example goes to
-// a match only when the user asks for it, never while they type.
+// Search input with a counter and ↑/↓ buttons.
+// Must be rendered inside a HighlightSearchProvider.
 const SearchBar = ({
     value,
     onChange,
@@ -40,15 +39,9 @@ const SearchBar = ({
         const match = matches[index];
         lastShown.current = match;
 
-        goTo(index);
         onGoToMatch?.(match);
-        // Wait until the section or tab is open
-        requestAnimationFrame(() =>
-            // No spans with renderer="highlight"
-            (
-                match.spans[0] ?? match.range.startContainer.parentElement
-            )?.scrollIntoView({ block: "nearest" }),
-        );
+        // Scrolls to the match once its section or tab is open
+        goTo(index);
     };
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
