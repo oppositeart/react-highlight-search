@@ -48,7 +48,8 @@ const MultiTermSearchExample = () => {
     const perTerm = useMemo(() => {
         const counts: Record<string, number> = {};
         result?.matches.forEach(match => {
-            counts[match.term] = (counts[match.term] || 0) + 1;
+            const term = String(match.term);
+            counts[term] = (counts[term] || 0) + 1;
         });
         return counts;
     }, [result]);

@@ -107,6 +107,44 @@ describe('renderer="highlight"', () => {
         expect(rangeTexts("hlsearch-span-el")).toEqual(["b"]);
     });
 
+    test("each of several class names is a highlight name", async () => {
+        await renderAsync(
+            <HighlightSearchProvider
+                searchString="b"
+                renderer="highlight"
+                spanClassName="one two"
+                activeClassName="three four"
+            >
+                <HighlightSearchWrapper>
+                    <p>b b</p>
+                </HighlightSearchWrapper>
+            </HighlightSearchProvider>,
+        );
+        expect(rangeTexts("one")).toEqual(["b", "b"]);
+        expect(rangeTexts("two")).toEqual(["b", "b"]);
+        expect(rangeTexts("three")).toEqual(["b"]);
+        expect(rangeTexts("four")).toEqual(["b"]);
+    });
+
+    test("inline styles are ignored with one warning", async () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        const { container } = await renderAsync(
+            <HighlightSearchProvider
+                searchString="b"
+                renderer="highlight"
+                spanStyle={{ color: "red" }}
+                activeStyle={{ color: "blue" }}
+            >
+                <HighlightSearchWrapper>
+                    <p>b b</p>
+                </HighlightSearchWrapper>
+            </HighlightSearchProvider>,
+        );
+        expect(container.firstElementChild!.innerHTML).toBe("<p>b b</p>");
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn.mock.calls[0][0]).toContain("spanStyle and activeStyle");
+    });
+
     test("per-term highlight names", async () => {
         await renderAsync(
             <HighlightSearchProvider

@@ -1,4 +1,8 @@
-export type SearchStringType = string | string[];
+import type { CSSProperties } from "react";
+
+// A string is matched literally, a RegExp with its own flags
+export type SearchTerm = string | RegExp;
+export type SearchStringType = SearchTerm | SearchTerm[];
 
 export type MatchAcrossElements = "always" | "inline" | "never";
 export type WordMatch = "anywhere" | "wordStart" | "word";
@@ -8,6 +12,7 @@ export type GroupId = string | number;
 export type SearchSettings = {
     searchString?: SearchStringType;
     ignoreCase?: boolean;
+    ignoreAccents?: boolean;
     searchMinLength?: number;
     matchAcrossElements?: MatchAcrossElements;
     wordMatch?: WordMatch;
@@ -15,12 +20,14 @@ export type SearchSettings = {
     debounceMs?: number;
     ignoreSelector?: string;
     spanClassName?: string;
+    spanStyle?: CSSProperties;
 };
 
 export type Match = {
     groupId: GroupId;
-    // The search term that matched, as given in searchString
-    term: string;
+    // The search term that matched; for a RegExp an equal one,
+    // not the same object: use termIndex to tell terms apart
+    term: SearchTerm;
     // Its index in searchString after removing duplicates and short terms
     termIndex: number;
     // The matched text

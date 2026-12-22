@@ -51,6 +51,55 @@ describe("HighlightSearchProvider", () => {
         expect(spans(container)).toEqual(["a", "a"]);
     });
 
+    test("ignoreAccents is inherited and can be overridden", async () => {
+        const { container, rerender } = await renderAsync(<p />);
+        const view = (ignoreAccents: boolean) => (
+            <HighlightSearchProvider
+                searchString="cafe"
+                ignoreAccents={ignoreAccents}
+            >
+                <HighlightSearchWrapper>
+                    <p>café 1</p>
+                </HighlightSearchWrapper>
+                <HighlightSearchWrapper ignoreAccents={false}>
+                    <p>café 2</p>
+                </HighlightSearchWrapper>
+            </HighlightSearchProvider>
+        );
+        await rerender(view(true));
+        expect(spans(container)).toEqual(["café"]);
+        await rerender(view(false));
+        expect(spans(container)).toEqual([]);
+    });
+
+    test("RegExp terms: an equal inline RegExp doesn't search again", async () => {
+        const onMatchData = vi.fn();
+        const view = (term: RegExp) => (
+            <HighlightSearchProvider
+                searchString={["b", term]}
+                onMatchData={onMatchData}
+            >
+                <HighlightSearchWrapper>
+                    <p>a1 b A2</p>
+                </HighlightSearchWrapper>
+                <HighlightSearchWrapper searchString={/b/}>
+                    <p>a3 b</p>
+                </HighlightSearchWrapper>
+            </HighlightSearchProvider>
+        );
+        const { container, rerender } = await renderAsync(view(/a\d/));
+        expect(spans(container)).toEqual(["a1", "b", "b"]);
+        expect(lastCall(onMatchData).matches[0].term).toEqual(/a\d/);
+        expect(onMatchData).toHaveBeenCalledTimes(1);
+
+        await rerender(view(/a\d/));
+        expect(onMatchData).toHaveBeenCalledTimes(1);
+
+        await rerender(view(/a\d/i));
+        expect(spans(container)).toEqual(["a1", "b", "A2", "b"]);
+        expect(onMatchData).toHaveBeenCalledTimes(2);
+    });
+
     test("wrapper settings override", async () => {
         const { container } = await renderAsync(
             <HighlightSearchProvider searchString="a" spanClassName="hl">

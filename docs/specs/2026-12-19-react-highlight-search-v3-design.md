@@ -31,13 +31,14 @@ Reference scenarios:
 - Word-aware matching: anywhere, from the start of a word, or whole words.
 - An alternative renderer on the CSS Custom Highlight API that does not touch the DOM.
 - A debounce for the search terms.
+- Accent-insensitive search, RegExp terms and inline styles (added 2026-12-22, approved by the author).
 
 ## Non-goals
 
 - Searching content that is not in the DOM (unmounted tabs, virtualized lists). Considered and dropped:
   the reference tabs scenario keeps all tabs mounted. A `countMatches(text, ...)` helper for data-level
   search is not part of 3.0.
-- Regular expressions, fuzzy search, search inside `<input>`/`<textarea>` values.
+- Fuzzy search, search inside `<input>`/`<textarea>` values.
 - Showing/hiding sections or tabs. The library only reports which group the active match is in;
   opening the section or switching the tab is the app's job.
 
@@ -95,7 +96,7 @@ import {
 
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `searchString` | `string \| string[]` | required | As in 2.x |
+| `searchString` | `string \| RegExp \| (string \| RegExp)[]` | required | See RegExp terms below |
 | `ignoreCase` | `boolean` | `true` | |
 | `searchMinLength` | `number` | `1` | Per term |
 | `matchAcrossElements` | `"always" \| "inline" \| "never"` | `"inline"` | See below |
@@ -104,6 +105,9 @@ import {
 | `debounceMs` | `number` | `0` | See below |
 | `ignoreSelector` | `string` | `"[data-hlsearch-ignore]"` | See below |
 | `spanClassName` | `string` | `"hlsearch-span-el"` | |
+| `ignoreAccents` | `boolean` | `false` | See below |
+| `spanStyle` | `CSSProperties` | | See below |
+| `activeStyle` | `CSSProperties` | | See below |
 | `activeClassName` | `string` | `"hlsearch-span-el--active"` | Added to every span of the active match, in addition to `spanClassName` |
 | `scrollToActive` | `boolean \| ScrollIntoViewOptions` | `{ block: "nearest" }` | `false` disables scrolling |
 | `onMatchData` | `(data: SearchResult) => void` | | Once per search, after all wrappers have finished |
@@ -135,7 +139,7 @@ is wrapped in a provider to get it.
 ```ts
 type Match = {
   groupId: string | number;
-  term: string;             // the search term that matched, as given in searchString
+  term: string | RegExp;    // the search term that matched (an equal RegExp, not the same object)
   termIndex: number;        // its index in searchString after removing duplicates and empty terms
   text: string;             // the matched text
   range: Range;             // covers the whole match, with any renderer
@@ -206,6 +210,48 @@ the longer one wins, as in 2.x.
 A word character is a Unicode letter, digit or `_` (`[\p{L}\p{N}_]`), so word boundaries work for Cyrillic
 and other scripts, not only for ASCII like JavaScript's `\b`. Chunk boundaries from
 `matchAcrossElements` also count as word boundaries.
+
+### `ignoreAccents`
+
+Default `false`. `"cafe"` matches `café` and the other way around, composed or decomposed.
+`match.text`, spans and ranges cover the original text, including combining marks.
+
+- Removes the marks U+0300–U+036F after canonical decomposition, so Latin, Greek, Cyrillic and
+  Vietnamese accents are ignored and scripts whose marks are letters (Devanagari, Korean, Japanese) are not.
+- `ł`, `ø`, `đ` have no decomposition and are mapped to `l`, `o`, `d`. `ё` equals `е`.
+- `й`, `ї`, `ў` are letters of their own and stay different from `и`, `і`, `у`.
+- One letter never becomes two: `ß` and `æ` don't match `ss` and `ae`.
+
+Considered: a `sanitize(text)` callback as in react-highlight-words. More flexible, but every user
+would have to write it.
+
+### RegExp terms
+
+`searchString` takes a RegExp, or an array that mixes strings and RegExps. Strings stay literal.
+Considered: a `regex` flag. Rejected, it would turn every term into a pattern.
+
+- A RegExp uses its own flags. `ignoreCase`, `ignoreAccents`, `wordMatch` and `searchMinLength`
+  apply to strings only. `g` and `y` make no difference.
+- Overlaps: the match that starts first wins, then the longer one, then the earlier term.
+- Empty matches are skipped.
+- RegExps are compared by pattern and flags, so an inline `/abc/` doesn't rerun the search.
+- `^` and `$` are the edges of a chunk of `matchAcrossElements`: a block in `"inline"` mode.
+- A slow pattern blocks the page; the README warns against running untrusted ones.
+
+### `spanStyle` and `activeStyle`
+
+React style objects set on the highlight spans. `spanStyle` is a search setting (provider or wrapper),
+`activeStyle` is a provider prop applied on top of it to the active match, next to `activeClassName`.
+Inline styles win over classes, so with a `spanStyle` background the active match needs `activeStyle`.
+
+- Changing a style updates the existing spans: no new search, the active match stays.
+- `renderer="highlight"` has no elements to style: both are ignored, with a development warning.
+
+### Class names
+
+`spanClassName` and `activeClassName` accept several classes separated by spaces. When a match stops
+being active, only the classes that `activeClassName` added are removed. With `renderer="highlight"`
+each name is registered as a highlight name.
 
 ### `renderer`
 

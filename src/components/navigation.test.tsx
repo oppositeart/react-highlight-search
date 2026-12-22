@@ -154,6 +154,134 @@ describe("navigation", () => {
         ).toBe(true);
     });
 
+    test("several class names, shared ones stay after navigation", async () => {
+        const ref = createRef<HighlightSearchProviderHandle>();
+        const { container } = await renderAsync(
+            <HighlightSearchProvider
+                ref={ref}
+                searchString="x"
+                spanClassName="rounded  yellow"
+                activeClassName="rounded orange "
+            >
+                <HighlightSearchWrapper>
+                    <p>x x</p>
+                </HighlightSearchWrapper>
+            </HighlightSearchProvider>,
+        );
+        const classes = () =>
+            Array.from(container.querySelectorAll("span")).map(
+                s => s.className,
+            );
+        expect(classes()).toEqual([
+            "rounded yellow hlsearch-term-0 orange",
+            "rounded yellow hlsearch-term-0",
+        ]);
+        await call(() => ref.current!.next());
+        expect(classes()).toEqual([
+            "rounded yellow hlsearch-term-0",
+            "rounded yellow hlsearch-term-0 orange",
+        ]);
+    });
+
+    test("spanStyle on every match, activeStyle on top of the active one", async () => {
+        const ref = createRef<HighlightSearchProviderHandle>();
+        const { container } = await renderAsync(
+            <HighlightSearchProvider
+                ref={ref}
+                searchString="ab"
+                spanStyle={{
+                    backgroundColor: "gold",
+                    padding: 4,
+                    fontWeight: 700,
+                    lineHeight: 2,
+                    ["--tone" as string]: 3,
+                }}
+                activeStyle={{ backgroundColor: "orange", padding: 0 }}
+            >
+                <HighlightSearchWrapper>
+                    <p>
+                        a<b>b</b> ab
+                    </p>
+                </HighlightSearchWrapper>
+                <HighlightSearchWrapper spanStyle={{ color: "red" }}>
+                    <p>ab</p>
+                </HighlightSearchWrapper>
+            </HighlightSearchProvider>,
+        );
+        const styles = () =>
+            Array.from(container.querySelectorAll<HTMLElement>("span")).map(
+                ({ style }) => [
+                    style.backgroundColor,
+                    style.padding,
+                    style.fontWeight,
+                    style.lineHeight,
+                    style.getPropertyValue("--tone"),
+                    style.color,
+                ],
+            );
+        const base = ["gold", "4px", "700", "2", "3", ""];
+        const active = ["orange", "0px", "700", "2", "3", ""];
+        const own = ["", "", "", "", "", "red"];
+
+        // The first match has two spans
+        expect(styles()).toEqual([active, active, base, own]);
+        await call(() => ref.current!.next());
+        expect(styles()).toEqual([base, base, active, own]);
+        await call(() => ref.current!.next());
+        expect(styles()).toEqual([
+            base,
+            base,
+            base,
+            ["orange", "0px", "", "", "", "red"],
+        ]);
+    });
+
+    test("changing styles keeps the spans and the active match", async () => {
+        const ref = createRef<HighlightSearchProviderHandle>();
+        const onMatchData = vi.fn();
+        const view = (
+            spanStyle?: React.CSSProperties,
+            activeStyle?: React.CSSProperties,
+        ) => (
+            <HighlightSearchProvider
+                ref={ref}
+                searchString="x"
+                spanStyle={spanStyle}
+                activeStyle={activeStyle}
+                onMatchData={onMatchData}
+            >
+                <Status />
+                <HighlightSearchWrapper>
+                    <p>x x</p>
+                </HighlightSearchWrapper>
+            </HighlightSearchProvider>
+        );
+        const { container, rerender } = await renderAsync(
+            view({ color: "red" }, { color: "blue" }),
+        );
+        await call(() => ref.current!.next());
+        const spans = Array.from(container.querySelectorAll("span"));
+        const attributes = () => spans.map(s => s.getAttribute("style"));
+        expect(attributes()).toEqual(["color: red;", "color: blue;"]);
+
+        await rerender(view({ color: "green" }, { color: "blue" }));
+        expect(attributes()[0]).toBe("color: green;");
+        expect(spans[1].style.color).toBe("blue");
+
+        await rerender(view({ color: "green" }, { opacity: 0.5 }));
+        expect(attributes()).toEqual([
+            "color: green;",
+            "color: green; opacity: 0.5;",
+        ]);
+
+        await rerender(view());
+        expect(attributes()).toEqual([null, null]);
+        expect(Array.from(container.querySelectorAll("span"))).toEqual(spans);
+        expect(spans.every(s => s.isConnected)).toBe(true);
+        expect(hookValue.current).toBe(1);
+        expect(onMatchData).toHaveBeenCalledTimes(1);
+    });
+
     test("custom activeClassName", async () => {
         const { container } = await renderAsync(
             <HighlightSearchProvider searchString="b" activeClassName="cur">

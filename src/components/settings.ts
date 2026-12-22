@@ -5,6 +5,7 @@ export type ResolvedSettings = Required<SearchSettings>;
 export const DEFAULT_SETTINGS: ResolvedSettings = {
     searchString: "",
     ignoreCase: true,
+    ignoreAccents: false,
     searchMinLength: 1,
     matchAcrossElements: "inline",
     wordMatch: "anywhere",
@@ -12,6 +13,7 @@ export const DEFAULT_SETTINGS: ResolvedSettings = {
     debounceMs: 0,
     ignoreSelector: "[data-hlsearch-ignore]",
     spanClassName: "hlsearch-span-el",
+    spanStyle: {},
 };
 
 export const SETTING_KEYS = Object.keys(

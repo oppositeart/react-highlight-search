@@ -18,6 +18,10 @@
 - `matchAcrossElements`: `"always"`, `"inline"` or `"never"`.
 - `wordMatch`: `"anywhere"`, `"wordStart"` or `"word"`, with Unicode word boundaries.
 - A class per term (`hlsearch-term-<termIndex>`) and the matched `term` / `termIndex` on every match.
+- `ignoreAccents`: `cafe` also finds `café`.
+- RegExp search terms: `searchString` takes a `RegExp`, also mixed with strings in an array. `match.term` is `string | RegExp`.
+- Inline styles with `spanStyle` and `activeStyle`.
+- `spanClassName` (and the new `activeClassName`) accept several classes separated by spaces; 2.x threw an error.
 - `renderer="highlight"`: highlights with the CSS Custom Highlight API without changing the DOM. Falls back to spans where the API is missing.
 - `debounceMs` for the search terms.
 - Excluding content with `data-hlsearch-ignore` (or `ignoreSelector`); changes inside excluded content don't rerun the search.

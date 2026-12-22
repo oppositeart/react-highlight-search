@@ -8,13 +8,19 @@ import React, {
     useState,
 } from "react";
 
-import { normalizeTerms } from "../core/findMatches";
+import { splitClassNames } from "../core/classNames";
 import {
     ACTIVE_PRIORITY,
     createHighlightLayer,
     HighlightLayer,
     supportsHighlightApi,
 } from "../core/highlightApi";
+import {
+    setSpanStyle,
+    toCssText,
+    warnNoInlineStyles,
+} from "../core/spanStyles";
+import { fromKey, normalizeTerms, toKey } from "../core/terms";
 import { warn } from "../core/warn";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import {
@@ -41,6 +47,7 @@ export type HighlightSearchProviderProps = Omit<
 > & {
     searchString: SearchStringType;
     activeClassName?: string;
+    activeStyle?: React.CSSProperties;
     scrollToActive?: boolean | ScrollIntoViewOptions;
     onMatchData?: (data: SearchResult) => void;
     onActiveChange?: (match: Match | null) => void;
@@ -92,6 +99,7 @@ const HighlightSearchProvider = forwardRef<
 >(function HighlightSearchProvider(props, ref) {
     const {
         activeClassName = DEFAULT_ACTIVE_CLASS_NAME,
+        activeStyle,
         scrollToActive = DEFAULT_SCROLL_OPTIONS,
         onMatchData,
         onActiveChange,
@@ -101,7 +109,7 @@ const HighlightSearchProvider = forwardRef<
 
     // Debounce the terms here, where they are set; wrappers get them applied
     const own = pickSettings(searchProps);
-    const termsKey = JSON.stringify(own.searchString ?? "");
+    const termsKey = toKey(own.searchString ?? "");
     const appliedTermsKey = useDebouncedValue(
         termsKey,
         own.debounceMs ?? DEFAULT_SETTINGS.debounceMs,
@@ -110,12 +118,12 @@ const HighlightSearchProvider = forwardRef<
             own.searchMinLength ?? DEFAULT_SETTINGS.searchMinLength,
         ).length === 0,
     );
-    const settingsKey = JSON.stringify({
+    const settingsKey = toKey({
         ...own,
-        searchString: JSON.parse(appliedTermsKey),
+        searchString: fromKey(appliedTermsKey),
     });
     const settings = useMemo<SearchSettings>(
-        () => JSON.parse(settingsKey),
+        () => fromKey(settingsKey),
         [settingsKey],
     );
 
@@ -123,12 +131,14 @@ const HighlightSearchProvider = forwardRef<
         onMatchData,
         onActiveChange,
         activeClassName,
+        activeStyle,
         scrollToActive,
     });
     latest.current = {
         onMatchData,
         onActiveChange,
         activeClassName,
+        activeStyle,
         scrollToActive,
     };
 
@@ -145,30 +155,43 @@ const HighlightSearchProvider = forwardRef<
     const activeRef = useRef<Match | null>(null);
     // Active match of the "highlight" renderer, which has no spans
     const activeLayerRef = useRef<HighlightLayer>();
-    const activeSpansRef = useRef<{ spans: HTMLSpanElement[]; cls: string }>({
-        spans: [],
-        cls: "",
-    });
+    const activeSpansRef = useRef<{
+        spans: HTMLSpanElement[];
+        // Only the classes activeClassName added: a class that is also in
+        // spanClassName stays when the match stops being active
+        added: string[];
+    }>({ spans: [], added: [] });
 
     // Marks the active match and scrolls to it after the app had a chance
     // to render what onActiveChange changed
     const activate = useCallback((match: Match | null, changed: boolean) => {
         const { activeClassName: cls, scrollToActive: scroll } = latest.current;
+        const names = splitClassNames(cls);
+        const spans = match?.spans || [];
         const previous = activeSpansRef.current;
 
-        if (previous.cls) {
-            previous.spans.forEach(span => span.classList.remove(previous.cls));
-        }
-        if (cls) {
-            match?.spans.forEach(span => span.classList.add(cls));
-        }
-        activeSpansRef.current = { spans: match?.spans || [], cls };
+        previous.spans.forEach(span =>
+            span.classList.remove(...previous.added),
+        );
+        const added = names.filter(name => !spans[0]?.classList.contains(name));
+        spans.forEach(span => span.classList.add(...added));
+        activeSpansRef.current = { spans, added };
+
+        const cssText = toCssText(latest.current.activeStyle);
+        setSpanStyle(previous.spans, "active", "");
+        setSpanStyle(spans, "active", cssText);
 
         activeLayerRef.current?.clear();
         if (match && !match.spans.length && supportsHighlightApi()) {
             activeLayerRef.current =
                 activeLayerRef.current || createHighlightLayer();
-            activeLayerRef.current.set(cls, [match.range], ACTIVE_PRIORITY);
+            const layer = activeLayerRef.current;
+            if (cssText) {
+                warnNoInlineStyles();
+            }
+            names.forEach(name =>
+                layer.set(name, [match.range], ACTIVE_PRIORITY),
+            );
         }
         activeRef.current = match;
 
@@ -198,6 +221,16 @@ const HighlightSearchProvider = forwardRef<
             );
         });
     }, []);
+
+    // A new activeStyle is set on the current active match
+    const activeStyleKey = toKey(activeStyle);
+    useEffect(() => {
+        setSpanStyle(
+            activeSpansRef.current.spans,
+            "active",
+            toCssText(latest.current.activeStyle),
+        );
+    }, [activeStyleKey]);
 
     const commit = useCallback((next: SearchResult) => {
         stateRef.current = next;

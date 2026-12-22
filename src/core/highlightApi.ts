@@ -1,3 +1,4 @@
+import { splitClassNames } from "./classNames";
 import { RawMatch, toRange } from "./findMatches";
 import { HighlightResult, TERM_CLASS_PREFIX } from "./highlight";
 import { TextChunk } from "./textModel";
@@ -125,7 +126,9 @@ export const applyHighlightApi = (
         byTerm.set(termIndex, list);
     });
 
-    layer.set(highlightName, ranges, BASE_PRIORITY);
+    splitClassNames(highlightName).forEach(name =>
+        layer.set(name, ranges, BASE_PRIORITY),
+    );
     byTerm.forEach((list, termIndex) =>
         layer.set(TERM_CLASS_PREFIX + termIndex, list, TERM_PRIORITY),
     );

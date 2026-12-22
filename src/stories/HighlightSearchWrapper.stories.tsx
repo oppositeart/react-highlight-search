@@ -14,11 +14,15 @@ const meta = {
         searchString: {
             control: "object",
             description:
-                'The text to search for. Pass an array to highlight several terms at once, e.g. `["str1", "str2"]`.',
+                'The text to search for. Pass an array to highlight several terms at once, e.g. `["str1", "str2"]`. A `RegExp` is matched as a pattern.',
         },
         ignoreCase: {
             control: "boolean",
             description: "Ignore letter case when matching.",
+        },
+        ignoreAccents: {
+            control: "boolean",
+            description: "Ignore accents: `cafe` also finds `café`.",
         },
         searchMinLength: {
             control: { type: "number", min: 1 },
@@ -54,6 +58,11 @@ const meta = {
             control: "text",
             description:
                 "Class name of the highlight <span> elements (highlight name with renderer highlight).",
+        },
+        spanStyle: {
+            control: "object",
+            description:
+                "Inline style of the highlight <span> elements (no effect with renderer highlight).",
         },
         groupId: {
             control: "text",
@@ -130,6 +139,31 @@ export const WholeWords: Story = {
         searchString: "view",
         wordMatch: "word",
         children: <div>View Agents, preview, overview, View</div>,
+    },
+};
+
+export const IgnoreAccents: Story = {
+    args: {
+        searchString: "cafe",
+        ignoreAccents: true,
+        children: <div>Café, cafe, CAFÉ, cafeteria</div>,
+    },
+};
+
+export const RegExpTerms: Story = {
+    args: {
+        searchString: ["invoice", /\d{4}-\d{2}/],
+        children: <div>Invoice 2026-12, paid invoice 2025-01, no. 17</div>,
+    },
+    // The controls can't show a RegExp
+    argTypes: { searchString: { control: false } },
+};
+
+export const InlineStyles: Story = {
+    args: {
+        searchString: "World",
+        spanStyle: { background: "gold", borderRadius: 3, padding: "0 4px" },
+        children: <div>Hello World, wide World</div>,
     },
 };
 

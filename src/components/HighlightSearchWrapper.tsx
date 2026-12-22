@@ -7,7 +7,7 @@ import React, {
     useRef,
 } from "react";
 
-import { findMatches, normalizeTerms } from "../core/findMatches";
+import { findMatches } from "../core/findMatches";
 import { applyHighlight, HighlightResult } from "../core/highlight";
 import {
     applyHighlightApi,
@@ -16,6 +16,12 @@ import {
     supportsHighlightApi,
     warnNoHighlightApi,
 } from "../core/highlightApi";
+import {
+    setSpanStyle,
+    toCssText,
+    warnNoInlineStyles,
+} from "../core/spanStyles";
+import { fromKey, normalizeTerms, toKey } from "../core/terms";
 import { buildTextModel, WRAPPER_ATTRIBUTE } from "../core/textModel";
 import { useDebouncedValue } from "../hooks";
 import {
@@ -79,6 +85,7 @@ const HighlightSearchWrapper = forwardRef<
     const {
         searchString,
         ignoreCase,
+        ignoreAccents,
         searchMinLength,
         matchAcrossElements,
         wordMatch,
@@ -86,6 +93,7 @@ const HighlightSearchWrapper = forwardRef<
         debounceMs,
         ignoreSelector,
         spanClassName,
+        spanStyle,
         groupId,
         as = "div",
         onMatchData,
@@ -106,6 +114,7 @@ const HighlightSearchWrapper = forwardRef<
     const settings = resolveSettings(registry?.settings || {}, {
         searchString,
         ignoreCase,
+        ignoreAccents,
         searchMinLength,
         matchAcrossElements,
         wordMatch,
@@ -113,12 +122,13 @@ const HighlightSearchWrapper = forwardRef<
         debounceMs,
         ignoreSelector,
         spanClassName,
+        spanStyle,
     });
 
     // Terms compared by value, so a new array with the same terms
     // on every render doesn't re-run the search.
     // Only own terms are debounced here; inherited ones come debounced.
-    const termsKey = JSON.stringify(settings.searchString);
+    const termsKey = toKey(settings.searchString);
     const appliedTermsKey = useDebouncedValue(
         termsKey,
         searchString !== undefined ? settings.debounceMs : 0,
@@ -128,12 +138,13 @@ const HighlightSearchWrapper = forwardRef<
 
     const applied: ResolvedSettings = {
         ...settings,
-        searchString: JSON.parse(appliedTermsKey),
+        searchString: fromKey(appliedTermsKey),
     };
-    const searchKey = JSON.stringify([
+    const searchKey = toKey([
         resolvedGroupId,
         applied.searchString,
         applied.ignoreCase,
+        applied.ignoreAccents,
         applied.searchMinLength,
         applied.matchAcrossElements,
         applied.wordMatch,
@@ -141,6 +152,9 @@ const HighlightSearchWrapper = forwardRef<
         applied.ignoreSelector,
         applied.spanClassName,
     ]);
+
+    // Not part of searchKey: a new style is set on the existing spans
+    const styleKey = toKey(settings.spanStyle);
 
     // Latest values for callbacks that outlive a render
     const latest = useRef({
@@ -182,6 +196,22 @@ const HighlightSearchWrapper = forwardRef<
         highlightRef.current = undefined;
     }, []);
 
+    const styledKeyRef = useRef<string>();
+
+    const applySpanStyle = useCallback(() => {
+        const { spanStyle: style } = latest.current.settings;
+        const cssText = toCssText(style);
+
+        styledKeyRef.current = toKey(style);
+        highlightRef.current?.highlighted.forEach(({ spans }) => {
+            if (spans.length) {
+                setSpanStyle(spans, "base", cssText);
+            } else if (cssText) {
+                warnNoInlineStyles();
+            }
+        });
+    }, []);
+
     const runSearch = useCallback((): GroupResult => {
         const { settings: s, searchKey: key, groupId: id } = latest.current;
         const element = elementRef.current;
@@ -201,6 +231,7 @@ const HighlightSearchWrapper = forwardRef<
         });
         const matches = findMatches(chunks, terms, {
             ignoreCase: s.ignoreCase,
+            ignoreAccents: s.ignoreAccents,
             minLength: s.searchMinLength,
             wordMatch: s.wordMatch,
         });
@@ -227,6 +258,8 @@ const HighlightSearchWrapper = forwardRef<
             );
         }
 
+        applySpanStyle();
+
         // Ignore DOM changes made by the search itself
         observerRef.current?.takeRecords();
 
@@ -234,7 +267,7 @@ const HighlightSearchWrapper = forwardRef<
             groupId: id,
             highlighted: highlightRef.current?.highlighted || [],
         };
-    }, [restore]);
+    }, [restore, applySpanStyle]);
 
     // What this wrapper registers with a provider
     const entryRef = useRef<GroupEntry>();
@@ -322,6 +355,13 @@ const HighlightSearchWrapper = forwardRef<
         searchAndReport(searchedRef.current ? "settings" : "mount");
         searchedRef.current = true;
     }, [searchKey, searchAndReport]);
+
+    // After the search effect, which sets the style on new spans itself
+    useEffect(() => {
+        if (styledKeyRef.current !== styleKey) {
+            applySpanStyle();
+        }
+    }, [styleKey, applySpanStyle]);
 
     // Remove the highlights on unmount
     useEffect(

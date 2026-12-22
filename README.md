@@ -21,7 +21,9 @@ Wrap any markup in `HighlightSearchWrapper`, pass a search string, and every mat
 - **Built-in navigation**: `next()`, `prev()`, `goTo()` and the current match from a hook or a ref; the active match gets its own class and is scrolled into view
 - **Multiple terms**, each with its own class, so every word can have its own color
 - **Whole words or word starts**, with Unicode word boundaries (Cyrillic, Greek…)
-- **Literal matching**: characters like `.`, `(` or `$` are plain text
+- **Literal matching**: characters like `.`, `(` or `$` are plain text; pass a `RegExp` when you want a pattern
+- **Accent-insensitive search**: `cafe` finds `café` with `ignoreAccents`
+- **Styling** with classes or inline styles
 - **Two renderers**: `<span>` elements, or the CSS Custom Highlight API, which doesn't touch the DOM at all
 - **Stays in sync**: highlights update when the wrapped content re-renders
 - **Excluding content** with one attribute, debounced typing, TypeScript types, no dependencies
@@ -192,16 +194,19 @@ The library never opens or shows hidden content itself. It tells you which group
 
 | Name | Type | Default | Description |
 | --- | --- | --- | --- |
-| `searchString` | `string \| string[]` | (required) | Text to search for. Pass an array to highlight several terms. |
+| `searchString` | `string \| RegExp \| (string \| RegExp)[]` | (required) | Text or [pattern](#regular-expressions) to search for. Pass an array to highlight several terms. |
 | `ignoreCase` | `boolean` | `true` | Ignore letter case. |
+| `ignoreAccents` | `boolean` | `false` | `cafe` also finds `café`. See [below](#ignoreaccents). |
 | `searchMinLength` | `number` | `1` | Minimum length of a term before it is searched. Applies to each term. |
 | `matchAcrossElements` | `"always" \| "inline" \| "never"` | `"inline"` | Whether a match can cross element boundaries. See [below](#matchacrosselements). |
 | `wordMatch` | `"anywhere" \| "wordStart" \| "word"` | `"anywhere"` | Match anywhere, from the start of a word, or whole words. See [below](#wordmatch). |
 | `renderer` | `"span" \| "highlight"` | `"span"` | How matches are shown. See [Renderers](#renderers). |
 | `debounceMs` | `number` | `0` | Wait this long after the last change of `searchString`. See [Debounce](#debounce). |
 | `ignoreSelector` | `string` | `"[data-hlsearch-ignore]"` | Subtrees matching this selector are not searched. |
-| `spanClassName` | `string` | `"hlsearch-span-el"` | Class of the highlight spans (highlight name with `renderer="highlight"`). |
-| `activeClassName` | `string` | `"hlsearch-span-el--active"` | Added to every span of the active match, in addition to `spanClassName`. |
+| `spanClassName` | `string` | `"hlsearch-span-el"` | Class of the highlight spans, or several separated by spaces (highlight names with `renderer="highlight"`). |
+| `spanStyle` | `CSSProperties` | | Inline style of the highlight spans. See [Inline styles](#inline-styles). |
+| `activeClassName` | `string` | `"hlsearch-span-el--active"` | Added to every span of the active match, in addition to `spanClassName`. Can be several classes too. |
+| `activeStyle` | `CSSProperties` | | Inline style of the active match, on top of `spanStyle`. |
 | `scrollToActive` | `boolean \| ScrollIntoViewOptions` | `{ block: "nearest" }` | Options for scrolling to the active match. `false` turns scrolling off. |
 | `onMatchData` | `(result: SearchResult) => void` | | Called once per search, after all wrappers have finished. |
 | `onActiveChange` | `(match: Match \| null) => void` | | Called when the active match changes. |
@@ -213,8 +218,8 @@ Wrappers inside a provider use all of its search settings. A wrapper can overrid
 
 | Name | Type | Default | Description |
 | --- | --- | --- | --- |
-| `searchString` | `string \| string[]` | from the provider | Needed without a provider. Inside a provider it overrides the provider's terms for this wrapper. |
-| `ignoreCase`, `searchMinLength`, `matchAcrossElements`, `wordMatch`, `renderer`, `debounceMs`, `ignoreSelector`, `spanClassName` | | from the provider, else the defaults above | Override for this wrapper. |
+| `searchString` | `string \| RegExp \| (string \| RegExp)[]` | from the provider | Needed without a provider. Inside a provider it overrides the provider's terms for this wrapper. |
+| `ignoreCase`, `ignoreAccents`, `searchMinLength`, `matchAcrossElements`, `wordMatch`, `renderer`, `debounceMs`, `ignoreSelector`, `spanClassName`, `spanStyle` | | from the provider, else the defaults above | Override for this wrapper. |
 | `groupId` | `string \| number` | automatic | Identifies the wrapper in the results (`match.groupId`, `byGroup`). |
 | `as` | element type | `"div"` | The one element the wrapper renders. |
 | any HTML attribute | | | `className`, `id`, `hidden`, `aria-*`… go to that element. |
@@ -240,7 +245,7 @@ type SearchResult = {
 
 type Match = {
     groupId: string | number;
-    term: string; // the search term that matched, as given in searchString
+    term: string | RegExp; // the search term that matched (an equal RegExp, not the same object)
     termIndex: number; // its index in searchString, after removing duplicates and terms that are too short
     text: string; // the matched text
     range: Range; // covers the whole match, with any renderer
@@ -286,6 +291,27 @@ In `"inline"` mode, an element counts as inline when its computed `display` star
 
 A word character is any Unicode letter, digit or `_`, so word boundaries work for all scripts, not only Latin. A section boundary from `matchAcrossElements` also counts as a word boundary. `wordMatch` needs regular expression lookbehind (Safari 16.4+, all current browsers).
 
+### `ignoreAccents`
+
+With `ignoreAccents`, accents make no difference in the text or in the search term: `cafe` finds `café`, and `café` finds `cafe`. The highlight and `match.text` still show the original text.
+
+It works for Latin, Greek, Cyrillic and Vietnamese accents, and for `ł`, `ø` and `đ`. Letters that only look accented stay different (`й` and `и`, `ї` and `і`), and so do marks in other scripts, like Hindi or Japanese. One letter never matches two: `ß` doesn't match `ss`.
+
+### Regular expressions
+
+```jsx
+<HighlightSearchWrapper searchString={["invoice", /\d{4}-\d{2}/]}>{content}</HighlightSearchWrapper>
+```
+
+Strings are always matched literally; a `RegExp` is a pattern. You can mix them in one array.
+
+- A `RegExp` uses its own flags: add `i` to ignore case. `ignoreCase`, `ignoreAccents`, `wordMatch` and `searchMinLength` apply to strings only.
+- When matches overlap, the one that starts first wins, then the longer one. Empty matches are skipped.
+- `^` and `$` are the start and end of a block in the `"inline"` mode of `matchAcrossElements`.
+- An inline `/abc/` is fine: the search runs again only when the pattern or the flags change.
+
+To search for a pattern typed by the user, create the `RegExp` yourself and catch the error of an unfinished pattern. **Don't run patterns you don't trust**: some of them take so long that they freeze the page.
+
 ### Multiple terms
 
 ```jsx
@@ -319,6 +345,20 @@ or pass your own class names with `spanClassName` and `activeClassName`.
 /* put the active rule after the term rules, so it wins */
 .hlsearch-span-el--active { background-color: #ff9f1c; }
 ```
+
+### Inline styles
+
+```jsx
+<HighlightSearchProvider
+    searchString="fox"
+    spanStyle={{ background: "gold", borderRadius: 3 }}
+    activeStyle={{ background: "orange" }}
+>
+```
+
+`spanStyle` is set on every match, `activeStyle` on top of it on the active one. Both are React style objects, so `padding: 4` is `4px`. Changing them doesn't restart the search.
+
+Inline styles win over classes. If `spanStyle` sets a background, set one in `activeStyle` too, or the active match will look like the others. With `renderer="highlight"` there are no elements to style: use `::highlight()` in your CSS.
 
 ### Flex layouts
 

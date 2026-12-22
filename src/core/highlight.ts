@@ -1,10 +1,12 @@
+import { splitClassNames } from "./classNames";
+import { SearchTerm } from "../types";
 import { RawMatch } from "./findMatches";
 import { TextChunk } from "./textModel";
 
 export const TERM_CLASS_PREFIX = "hlsearch-term-";
 
 export type Highlighted = {
-    term: string;
+    term: SearchTerm;
     termIndex: number;
     text: string;
     range: Range;
@@ -59,6 +61,7 @@ export const applyHighlight = (
 
     const spansByMatch: HTMLSpanElement[][] = matches.map(() => []);
     const changed: ChangedNode[] = [];
+    const classNames = splitClassNames(spanClassName);
 
     pieces.forEach((list, node) => {
         const parent = node.parentNode;
@@ -80,10 +83,10 @@ export const applyHighlight = (
             }
 
             const span = document.createElement("span");
-            if (spanClassName) {
-                span.classList.add(spanClassName);
-            }
-            span.classList.add(TERM_CLASS_PREFIX + matches[match].termIndex);
+            span.classList.add(
+                ...classNames,
+                TERM_CLASS_PREFIX + matches[match].termIndex,
+            );
             span.appendChild(
                 document.createTextNode(originText.slice(start, end)),
             );
