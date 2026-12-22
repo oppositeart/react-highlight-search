@@ -235,11 +235,11 @@ export const StepButtons = () => {
 
     return (
         <div className="search-bar">
-            <button type="button" onClick={() => next({ startAtFirst: true })}>
-                next({"{ startAtFirst: true }"})
-            </button>
-            <button type="button" onClick={() => next()}>
+            <button type="button" onClick={next}>
                 next()
+            </button>
+            <button type="button" onClick={() => next({ startAtFirst: false })}>
+                next({"{ startAtFirst: false }"})
             </button>
             <span className="match-position" aria-live="polite">
                 {total ? current + 1 : 0} of {total}

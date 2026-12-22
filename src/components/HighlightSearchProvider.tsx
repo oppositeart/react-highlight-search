@@ -408,29 +408,29 @@ const HighlightSearchProvider = forwardRef<
                 return;
             }
 
-            // A new search doesn't scroll, so its first match may be out of
-            // sight: the first step goes there instead of skipping it
-            if (!movedRef.current) {
-                const active = matches[current];
-                // An event has no startAtFirst: onClick={next}
-                const startAtFirst = (options as StepOptions)?.startAtFirst;
+            // The first match of a new search may be out of sight: off the
+            // screen or in a closed section. The first step goes there
+            // instead of skipping it
+            const { range } = matches[current];
+            // An event has no startAtFirst: onClick={next}
+            const startAtFirst = (options as StepOptions)?.startAtFirst;
 
-                if (!active.range.getClientRects().length) {
-                    if (startAtFirst) {
-                        // It is the active match already, but the app has to
-                        // open its section
-                        latest.current.onActiveChange?.(active);
-                        goTo(current);
-                        return;
-                    }
-                } else if (
-                    startAtFirst !== false &&
-                    latest.current.scrollToActive !== false &&
-                    !isInView(active.range)
+            if (
+                !movedRef.current &&
+                startAtFirst !== false &&
+                !isInView(range)
+            ) {
+                goTo(current);
+
+                // goTo() doesn't report a match that is already active, but
+                // when scrolling can't show it, the app has to
+                if (
+                    latest.current.scrollToActive === false ||
+                    !range.getClientRects().length
                 ) {
-                    goTo(current);
-                    return;
+                    latest.current.onActiveChange?.(matches[current]);
                 }
+                return;
             }
             goTo((current + delta + total) % total);
         },

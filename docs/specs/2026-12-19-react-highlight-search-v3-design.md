@@ -169,10 +169,10 @@ Called outside a provider it throws an error with a clear message.
 - Only `next()`, `prev()` and `goTo()` scroll, also when the match is already the active one. A new
   search does not scroll, so the page stays in place while the user types. With `scrollOnSearch` it
   scrolls to its first match; the first render and content changes never scroll.
-- After a search, the first `next()` / `prev()` goes to the first match if it is rendered but out of view,
-  so it is not skipped. Not with `scrollToActive={false}`.
-  `next({ startAtFirst: true })` also goes to a first match in a closed section and calls `onActiveChange`
-  with it again, so the app can open it. `startAtFirst: false` always goes on to the next match.
+- After a search, the first `next()` / `prev()` goes to the first match if it is not visible (off the
+  screen, scrolled out of a box, or in a closed section), so it is not skipped. When scrolling can't show
+  it (closed section or `scrollToActive={false}`), `onActiveChange` is called with it again.
+  `startAtFirst: false` always goes on to the next match.
 - Order: on a change of the active match the provider adds `activeClassName` to its spans, calls
   `onActiveChange(match)`, and only then `next()` / `prev()` / `goTo()` scroll, **after the app had a chance to render**
   (next animation frame after the resulting React update). This lets the app open the section or switch

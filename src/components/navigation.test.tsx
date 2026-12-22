@@ -606,12 +606,6 @@ describe("navigation", () => {
             expect(hookValue.current).toBe(2);
         });
 
-        test("startAtFirst: true goes on when match 1 is on the screen", async () => {
-            const { ref } = await setup({}, 0);
-            await call(() => ref.current!.next({ startAtFirst: true }));
-            expect(hookValue.current).toBe(1);
-        });
-
         test("next as a click handler ignores the event", async () => {
             const Next = () => (
                 <button onClick={useHighlightSearch().next}>next</button>
@@ -669,35 +663,50 @@ describe("navigation", () => {
             return ref;
         };
 
-        test("goes on when match 1 is in a closed section", async () => {
+        test("goes to match 1 in a closed section, the app opens it", async () => {
             const ref = await setupClosed();
             await call(() => ref.current!.next());
+            await nextFrame();
+            expect(hookValue.current).toBe(0);
+            expect(log).toEqual(["active:a", "scroll:x"]);
+
+            await call(() => ref.current!.next());
+            await nextFrame();
+            expect(hookValue.current).toBe(1);
+            expect(log.slice(2)).toEqual(["active:b", "scroll:x"]);
+        });
+
+        test("goes on after match 1 if the app doesn't open its section", async () => {
+            const ref = await setupClosed({ onActiveChange: undefined });
+            await call(() => ref.current!.next());
+            expect(hookValue.current).toBe(0);
+            await call(() => ref.current!.next());
+            expect(hookValue.current).toBe(1);
+        });
+
+        test("startAtFirst: false skips a closed section", async () => {
+            const ref = await setupClosed();
+            await call(() => ref.current!.next({ startAtFirst: false }));
             await nextFrame();
             expect(hookValue.current).toBe(1);
             expect(log).toEqual(["active:b", "scroll:x"]);
         });
 
-        test("startAtFirst: true lets the app open a closed section", async () => {
-            const ref = await setupClosed();
-            await call(() => ref.current!.next({ startAtFirst: true }));
+        test("scrollToActive={false}: the app can scroll to match 1 itself", async () => {
+            const onActiveChange = vi.fn();
+            const { ref } = await setup({
+                scrollToActive: false,
+                onActiveChange,
+            });
+            onActiveChange.mockClear();
+
+            await call(() => ref.current!.next());
             await nextFrame();
             expect(hookValue.current).toBe(0);
-            expect(log).toEqual(["active:a", "scroll:x"]);
+            expect(onActiveChange).toHaveBeenCalledTimes(1);
+            expect(onActiveChange.mock.calls[0][0].text).toBe("x");
+            expect(scrollSpy).not.toHaveBeenCalled();
 
-            await call(() => ref.current!.next({ startAtFirst: true }));
-            expect(hookValue.current).toBe(1);
-        });
-
-        test("startAtFirst: true opens a closed section without scrolling too", async () => {
-            const ref = await setupClosed({ scrollToActive: false });
-            await call(() => ref.current!.prev({ startAtFirst: true }));
-            await nextFrame();
-            expect(hookValue.current).toBe(0);
-            expect(log).toEqual(["active:a"]);
-        });
-
-        test("goes on with scrollToActive={false}", async () => {
-            const { ref } = await setup({ scrollToActive: false });
             await call(() => ref.current!.next());
             expect(hookValue.current).toBe(1);
         });

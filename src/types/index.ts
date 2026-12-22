@@ -55,10 +55,8 @@ export type HighlightSearchWrapperHandle = {
 };
 
 export type StepOptions = {
-    // What the first step after a search does when the first match can't be
-    // seen. Not set: goes to it if it is off the screen. true: also if it is
-    // in a closed section, and calls onActiveChange so the app can open it.
-    // false: always goes on to the next match
+    // The first step after a search goes to the first match if it can't be
+    // seen, instead of skipping it. false: always go on to the next match
     startAtFirst?: boolean;
 };
 

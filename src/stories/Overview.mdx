@@ -49,7 +49,7 @@ To search several sections at once, or to move between matches, put the wrappers
 - **One search for many sections.** The provider puts the matches of all wrappers in document order and counts them per section. It works with [accordions](?path=/docs/example-accordion-example--docs) and [tabs](?path=/docs/example-settings-tabs-example--docs), also with closed ones, as long as they stay mounted.
 - **Navigation.** `next()`, `prev()` and `goTo()` come from the `useHighlightSearch()` hook or from a ref. [See the story](?path=/story/example-highlightsearchprovider--jump-to-match)
 - **Scrolling.** `next()`, `prev()` and `goTo()` scroll to the match. A new search doesn't, so the page doesn't jump while the user types. Turn that on with `scrollOnSearch`. Set your own options with `scrollToActive`, or turn all scrolling off with `false`. See [scrollToActive](?path=/story/example-highlightsearchprovider--scroll-to-active) and [scrollOnSearch](?path=/story/example-highlightsearchprovider--scroll-on-search)
-- **Not skipping match 1.** After a search, the first `next()` goes to match 1 if it is off the screen. With `startAtFirst` you can do the same for closed sections, or turn it off. [See the story](?path=/story/example-highlightsearchprovider--start-at-first)
+- **Not skipping match 1.** After a search, the first `next()` goes to match 1 if it isn't visible: off the screen or in a closed section. Turn this off with `startAtFirst: false`. [See the story](?path=/story/example-highlightsearchprovider--start-at-first)
 - **Changing content.** Highlights follow the content when it changes, and the active match stays the same when another section changes. [See the story](?path=/story/example-highlightsearchprovider--live-content)
 
 ## Styling

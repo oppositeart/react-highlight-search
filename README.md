@@ -189,11 +189,9 @@ The library never opens or shows hidden content itself. It tells you which group
 - When the active match changes, the provider adds `activeClassName` to its spans and calls `onActiveChange(match)`.
 - `next()`, `prev()` and `goTo()` scroll to the match, `goTo()` even if it is already the active one. A new search doesn't scroll, so the page doesn't jump while the user types.
 - With `scrollOnSearch`, every new search scrolls to its first match too. The first render and content changes don't.
-- After a search, the first `next()` or `prev()` goes to the first match if it is off the screen (or scrolled out of view in a box), so it isn't skipped. Not with `scrollToActive={false}`.
-- `startAtFirst` changes that first step:
-    - `next({ startAtFirst: true })` goes to the first match also when it is in a closed section. It calls `onActiveChange` with that match again, so your app can open the section.
-    - `next({ startAtFirst: false })` always goes on to the next match.
-    - Without it, a first match in a closed section is skipped. `prev()` takes the same option.
+- After a search, the first `next()` or `prev()` goes to the first match if it isn't visible, and to the next one if it is. "Not visible" means off the screen, scrolled out of view in a box, or in a closed section.
+    - If scrolling can't show the first match (its section is closed, or `scrollToActive` is `false`), `onActiveChange` is called with it again, so your app can open the section.
+    - `next({ startAtFirst: false })` always goes on to the next match. `prev()` takes the same option.
 
 ## Props
 
@@ -217,7 +215,7 @@ The library never opens or shows hidden content itself. It tells you which group
 | `scrollToActive` | `boolean \| ScrollIntoViewOptions` | `{ block: "nearest" }` | Options for scrolling to a match. `false` turns all scrolling off. |
 | `scrollOnSearch` | `boolean` | `false` | Also scroll to the first match of every new search, not only on `next()`, `prev()` and `goTo()`. |
 | `onMatchData` | `(result: SearchResult) => void` | | Called once per search, after all wrappers have finished. |
-| `onActiveChange` | `(match: Match \| null) => void` | | Called when the active match changes, and by `next({ startAtFirst: true })` when it goes to a first match in a closed section. |
+| `onActiveChange` | `(match: Match \| null) => void` | | Called when the active match changes, and when the first `next()` or `prev()` goes to a match [that your app has to show](#how-navigation-works). |
 | `ref` | `HighlightSearchProviderHandle` | | `{ next(options?), prev(options?), goTo(index), refresh() }` |
 
 Wrappers inside a provider use all of its search settings. A wrapper can override any of them for itself.

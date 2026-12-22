@@ -16,7 +16,7 @@
 
 - `HighlightSearchProvider`: shared search settings for several wrappers, one result for all of them in document order, matches per group.
 - Built-in navigation: `next()`, `prev()`, `goTo()`, `refresh()` from `useHighlightSearch()` or the provider's ref, an `activeClassName` on the active match, scrolling to a match when you move to it (`scrollToActive`), or already while typing (`scrollOnSearch`), and `onActiveChange`.
-- After a search, the first `next()` or `prev()` goes to the first match if it is off the screen. `startAtFirst` turns this off, or on for closed sections too.
+- After a search, the first `next()` or `prev()` goes to the first match if it isn't visible (off the screen or in a closed section). `next({ startAtFirst: false })` always goes on to the next one.
 - `matchAcrossElements`: `"always"`, `"inline"` or `"never"`.
 - `wordMatch`: `"anywhere"`, `"wordStart"` or `"word"`, with Unicode word boundaries.
 - A class per term (`hlsearch-term-<termIndex>`) and the matched `term` / `termIndex` on every match.
