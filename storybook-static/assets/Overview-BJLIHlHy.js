@@ -1,4 +1,4 @@
-import{r as m}from"./index-Cp6HKLZC.js";import{useMDXComponents as d}from"./index--99GJRpy.js";import{ai as j,aj as f}from"./index-BxV3f7HF.js";import{Primary as u}from"./AccordionExample.stories-BKQHTxDH.js";import"./iframe-JMe-zJ1j.js";import"../sb-preview/runtime.js";import"./index-BeQm5Nye.js";import"./index-D-8MO0q_.js";import"./getPrototypeOf-Dd3z3pme.js";import"./index-Cd_nEWrx.js";import"./index-DrFu-skq.js";import"./styles-B9YNJK80.js";import"./SearchBar-BdCBfLdA.js";import"./useHighlightSearch-ChCpwDjf.js";import"./SearchBar-A1-fmYYo.js";var p={exports:{}},h={};/** @license React v16.14.0
+import{r as m}from"./index-Cp6HKLZC.js";import{useMDXComponents as d}from"./index--99GJRpy.js";import{ai as j,aj as f}from"./index-DH3d4RUB.js";import{Primary as u}from"./AccordionExample.stories-Bv8rw6kw.js";import"./iframe-gfCS7TSW.js";import"../sb-preview/runtime.js";import"./index-BeQm5Nye.js";import"./index-D-8MO0q_.js";import"./getPrototypeOf-Dd3z3pme.js";import"./index-Cd_nEWrx.js";import"./index-DrFu-skq.js";import"./styles-_SdCsGDw.js";import"./SearchBar-BJC0RYPZ.js";import"./useHighlightSearch-Bzph4tis.js";import"./SearchBar-A1-fmYYo.js";var p={exports:{}},h={};/** @license React v16.14.0
  * react-jsx-runtime.production.min.js
  *
  * Copyright (c) Facebook, Inc. and its affiliates.
@@ -30,7 +30,7 @@ import{r as m}from"./index-Cp6HKLZC.js";import{useMDXComponents as d}from"./inde
 `,r.jsx(e.h2,{id:"fast-by-default",children:"Fast by default"}),`
 `,r.jsxs(e.ul,{children:[`
 `,r.jsxs(e.li,{children:[r.jsx(e.strong,{children:"No DOM changes."})," The browser paints the matches itself, no elements are added. That is about twice as fast as wrapping them in tags, and it can't break your layout. ",r.jsx(e.a,{href:"?path=/story/example-highlightsearchwrapper--highlight-renderer",children:"See the story"})]}),`
-`,r.jsxs(e.li,{children:[r.jsx(e.strong,{children:"Tags for old browsers."})," Browsers without the API (before Chrome 105, Safari 17.2 or Firefox 140) get ",r.jsx(e.code,{children:"<span>"})," tags automatically."]}),`
+`,r.jsxs(e.li,{children:[r.jsx(e.strong,{children:"Tags where they are needed."})," Safari, all iPhone and iPad browsers, and browsers without the API (before Chrome 105 or Firefox 140) get ",r.jsx(e.code,{children:"<span>"})," tags automatically. Safari has the API, but leaves some matches unpainted."]}),`
 `,r.jsxs(e.li,{children:[r.jsx(e.strong,{children:"You choose the mode."})," ",r.jsx(e.code,{children:'renderer="span"'})," switches to tags, for all sections or for a single one, for example when you want padding or rounded corners. ",r.jsx(e.a,{href:"?path=/story/example-highlightsearchwrapper--span-renderer",children:"See the story"}),", or switch ",r.jsx(e.code,{children:"renderer"})," in the ",r.jsx(e.a,{href:"?path=/docs/example-deep-search-example--docs",children:"deep search example"})]}),`
 `]}),`
 `,r.jsx(e.h2,{id:"finding-text",children:"Finding text"}),`
