@@ -35,7 +35,7 @@ const CATEGORIES = [
 
 // One wrapper per accordion section. Collapsed sections stay mounted
 // (hidden), so they are searched too. Sections with matches open, and the
-// section of the active match opens when ↑/↓ moves into it.
+// section of a match opens when ↑/↓ goes to it.
 const AccordionExample = () => {
     const [searchString, setSearchString] = useState("view");
     const [opened, setOpened] = useState<Record<string, boolean>>({});
@@ -46,11 +46,8 @@ const AccordionExample = () => {
 
     const isOpen = (id: string) => opened[id] ?? byGroup[id] > 0;
 
-    const handleActiveChange = (match: Match | null) => {
-        if (match) {
-            setOpened(prev => ({ ...prev, [match.groupId]: true }));
-        }
-    };
+    const handleGoToMatch = (match: Match) =>
+        setOpened(prev => ({ ...prev, [match.groupId]: true }));
 
     const handleMatchData = (result: SearchResult) => {
         setByGroup(result.byGroup);
@@ -69,9 +66,13 @@ const AccordionExample = () => {
             <HighlightSearchProvider
                 searchString={searchString}
                 onMatchData={handleMatchData}
-                onActiveChange={handleActiveChange}
+                scrollToActive={false}
             >
-                <SearchBar value={searchString} onChange={setSearchString} />
+                <SearchBar
+                    value={searchString}
+                    onChange={setSearchString}
+                    onGoToMatch={handleGoToMatch}
+                />
                 <div className="accordion">
                     {CATEGORIES.map(category => (
                         <div key={category.id} className="accordion-section">

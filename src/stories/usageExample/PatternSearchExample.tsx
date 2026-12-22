@@ -88,6 +88,7 @@ const PatternSearchExample = () => {
                 searchString={searchString}
                 ignoreCase={search.ignoreCase}
                 ignoreAccents={search.ignoreAccents}
+                scrollToActive={false}
             >
                 <div className="controls">
                     <SearchBar

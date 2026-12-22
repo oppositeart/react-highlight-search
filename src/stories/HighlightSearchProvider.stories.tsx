@@ -142,9 +142,9 @@ export const Refresh: Story = {
 };
 
 export const ScrollToActive: Story = {
-    // Not on the docs page: it would scroll the page when it opens
+    // Not on the docs page: the provider scrolls to the first match
     tags: ["!autodocs"],
-    args: { scrollToActive: { block: "center", behavior: "smooth" } },
+    args: { scrollToActive: { block: "nearest", behavior: "smooth" } },
     render: args => (
         <HighlightSearchProvider {...args}>
             <Navigator />
@@ -152,7 +152,7 @@ export const ScrollToActive: Story = {
                 <HighlightSearchWrapper>
                     {Array.from({ length: 40 }, (_, i) => (
                         <p key={i}>
-                            {i % 8 === 4
+                            {i % 8 === 1
                                 ? `Line ${i + 1}: view this one`
                                 : `Line ${i + 1}`}
                         </p>

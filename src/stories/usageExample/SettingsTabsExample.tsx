@@ -4,7 +4,7 @@ import {
     HighlightSearchProvider,
     HighlightSearchWrapper,
 } from "../../components";
-import { GroupId, Match } from "../../types";
+import { GroupId } from "../../types";
 
 import SearchBar from "./SearchBar";
 
@@ -38,17 +38,11 @@ const TABS = [
 ];
 
 // All tabs stay mounted; inactive ones are hidden. Tabs with matches get a
-// counter, and ↑/↓ switches the tab when the next match is in another one.
+// counter. Typing doesn't switch the tab, only ↑/↓ does.
 const SettingsTabsExample = () => {
     const [searchString, setSearchString] = useState("session");
     const [activeTab, setActiveTab] = useState<GroupId>("security");
     const [byGroup, setByGroup] = useState<Record<GroupId, number>>({});
-
-    const handleActiveChange = (match: Match | null) => {
-        if (match) {
-            setActiveTab(match.groupId);
-        }
-    };
 
     return (
         <div className="main-wrapper">
@@ -61,9 +55,13 @@ const SettingsTabsExample = () => {
             <HighlightSearchProvider
                 searchString={searchString}
                 onMatchData={result => setByGroup(result.byGroup)}
-                onActiveChange={handleActiveChange}
+                scrollToActive={false}
             >
-                <SearchBar value={searchString} onChange={setSearchString} />
+                <SearchBar
+                    value={searchString}
+                    onChange={setSearchString}
+                    onGoToMatch={match => setActiveTab(match.groupId)}
+                />
                 <div className="tabs" role="tablist">
                     {TABS.map(tab => (
                         <button

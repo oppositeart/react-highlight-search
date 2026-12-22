@@ -69,7 +69,7 @@ const MultiTermSearchExample = () => {
                     searchString={terms}
                     ignoreCase={ignoreCase}
                     renderer={renderer}
-                    scrollToActive={{ block: "center" }}
+                    scrollToActive={false}
                     onMatchData={setResult}
                 >
                     <div className="controls">
