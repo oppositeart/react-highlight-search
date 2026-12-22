@@ -23,6 +23,14 @@ export const supportsHighlightApi = (doc: Document = document) =>
     typeof Highlight === "function" &&
     doc === document;
 
+// Safari and every iOS browser have the API, but don't paint highlights in
+// text next to a block, or right inside a flex or grid box, a button or SVG
+// (WebKit bugs 290307 and 307455). Scripts can't see what is painted, so
+// the engine is checked; navigator.vendor is the same in all versions of it
+export const paintsAllHighlights = () =>
+    typeof navigator === "undefined" ||
+    navigator.vendor !== "Apple Computer, Inc.";
+
 export const createHighlightLayer = (): HighlightLayer => {
     const own = new Map<
         string,

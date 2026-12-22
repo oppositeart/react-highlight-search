@@ -39,7 +39,7 @@ const MultiTermSearchExample = () => {
         "Search, World, example",
     );
     const [ignoreCase, setIgnoreCase] = useState<boolean>(true);
-    const [renderer, setRenderer] = useState<Renderer>("highlight");
+    const [renderer, setRenderer] = useState<Renderer | undefined>();
     const [showHtml, setShowHtml] = useState<boolean>(false);
     const [result, setResult] = useState<SearchResult | null>(null);
 
@@ -97,11 +97,16 @@ const MultiTermSearchExample = () => {
                                 <label htmlFor="rendererMulti">renderer</label>
                                 <select
                                     id="rendererMulti"
-                                    value={renderer}
+                                    value={renderer || "default"}
                                     onChange={e =>
-                                        setRenderer(e.target.value as Renderer)
+                                        setRenderer(
+                                            e.target.value === "default"
+                                                ? undefined
+                                                : (e.target.value as Renderer),
+                                        )
                                     }
                                 >
+                                    <option value="default">default</option>
                                     <option value="highlight">highlight</option>
                                     <option value="span">span</option>
                                 </select>
@@ -135,7 +140,7 @@ const MultiTermSearchExample = () => {
             <div className="code-block">
                 <CopyBlock
                     language={"jsx"}
-                    text={`${buildCodeSnippet(terms, { ignoreCase, renderer })}\n\n${TERM_COLORS_CSS}`}
+                    text={`${buildCodeSnippet(terms, { ignoreCase, ...(renderer && { renderer }) })}\n\n${TERM_COLORS_CSS}`}
                     showLineNumbers={true}
                     theme={dracula}
                     codeBlock

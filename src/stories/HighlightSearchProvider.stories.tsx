@@ -54,7 +54,7 @@ const meta = {
             control: "inline-radio",
             options: ["highlight", "span"],
             description:
-                '"highlight" uses the CSS Custom Highlight API, "span" wraps matches in `<span>` tags. Old browsers always get tags. Default "highlight", or "span" with your own class names or inline styles.',
+                '"highlight" uses the CSS Custom Highlight API, "span" wraps matches in `<span>` tags. Old browsers always get tags. Default "highlight", or "span" in Safari and with your own class names or inline styles.',
         },
         debounceMs: { control: { type: "number", min: 0, step: 100 } },
         ignoreSelector: { control: "text" },

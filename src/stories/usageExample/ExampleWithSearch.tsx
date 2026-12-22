@@ -51,7 +51,7 @@ const ExampleWithSearch = () => {
     const [matchAcrossElements, setMatchAcrossElements] =
         useState<MatchAcrossElements>("inline");
     const [wordMatch, setWordMatch] = useState<WordMatch>("anywhere");
-    const [renderer, setRenderer] = useState<Renderer>("highlight");
+    const [renderer, setRenderer] = useState<Renderer | "default">("default");
     const [debounceMs, setDebounceMs] = useState<number>(0);
     const [showHtml, setShowHtml] = useState<boolean>(false);
     const [result, setResult] = useState<SearchResult | null>(null);
@@ -73,7 +73,7 @@ const ExampleWithSearch = () => {
                 ignoreCase={ignoreCase}
                 matchAcrossElements={matchAcrossElements}
                 wordMatch={wordMatch}
-                renderer={renderer}
+                renderer={renderer === "default" ? undefined : renderer}
                 debounceMs={debounceMs}
                 onMatchData={setResult}
             >
@@ -111,7 +111,7 @@ const ExampleWithSearch = () => {
                             id="renderer"
                             label="renderer"
                             value={renderer}
-                            options={["highlight", "span"]}
+                            options={["default", "highlight", "span"]}
                             onChange={setRenderer}
                         />
                         <div>

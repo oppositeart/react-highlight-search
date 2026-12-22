@@ -38,7 +38,7 @@ To search several sections at once, or to move between matches, put the wrappers
 ## Fast by default
 
 - **No DOM changes.** The browser paints the matches itself, no elements are added. That is about twice as fast as wrapping them in tags, and it can't break your layout. [See the story](?path=/story/example-highlightsearchwrapper--highlight-renderer)
-- **Tags for old browsers.** Browsers without the API (before Chrome 105, Safari 17.2 or Firefox 140) get `<span>` tags automatically.
+- **Tags where they are needed.** Safari, all iPhone and iPad browsers, and browsers without the API (before Chrome 105 or Firefox 140) get `<span>` tags automatically. Safari has the API, but leaves some matches unpainted.
 - **You choose the mode.** `renderer="span"` switches to tags, for all sections or for a single one, for example when you want padding or rounded corners. [See the story](?path=/story/example-highlightsearchwrapper--span-renderer), or switch `renderer` in the [deep search example](?path=/docs/example-deep-search-example--docs)
 
 ## Finding text

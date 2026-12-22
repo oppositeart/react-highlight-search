@@ -101,7 +101,7 @@ import {
 | `searchMinLength` | `number` | `1` | Per term |
 | `matchAcrossElements` | `"always" \| "inline" \| "never"` | `"inline"` | See below |
 | `wordMatch` | `"anywhere" \| "wordStart" \| "word"` | `"anywhere"` | See below |
-| `renderer` | `"highlight" \| "span"` | `"highlight"` | See below |
+| `renderer` | `"highlight" \| "span"` | `"highlight"`, `"span"` in Safari | See below |
 | `debounceMs` | `number` | `0` | See below |
 | `ignoreSelector` | `string` | `"[data-hlsearch-ignore]"` | See below |
 | `spanClassName` | `string` | `"hlsearch-span-el"` | |
@@ -275,6 +275,10 @@ explicit `renderer="highlight"` each name is registered as a highlight name.
   `Match.spans` is empty; navigation, scrolling and visibility checks use `Match.range`.
 - When the browser has no `CSS.highlights`, or the content is in another document, `"highlight"` falls
   back to `"span"`.
+- WebKit (Safari, all iOS browsers) has the API but doesn't paint highlights in text whose box is anonymous:
+  next to a block, directly inside flex or grid boxes, buttons (bugs 290307 and 307455), nor in SVG. There the
+  default is `"span"`; an explicit `renderer="highlight"` is respected. Painting can't be detected from a
+  script, so the engine is recognized by `navigator.vendor`.
 - Scrolling goes to the match's range, not to its parent element, which can be longer than the screen.
 - `CSS.highlights` is one registry per document. Several providers or standalone wrappers with the same
   names share one `Highlight` per name; each instance adds and removes only its own ranges, so the time of a

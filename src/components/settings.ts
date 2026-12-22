@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 
+import { paintsAllHighlights } from "../core/highlightApi";
 import { SearchSettings } from "../types";
 
 export type ResolvedSettings = Required<SearchSettings>;
@@ -53,7 +54,8 @@ export const resolveSettings = (
     return {
         ...DEFAULT_SETTINGS,
         // Inline styles and the app's classes need elements
-        ...((hasStyle(own.spanStyle) ||
+        ...((!paintsAllHighlights() ||
+            hasStyle(own.spanStyle) ||
             isOwnName(own.spanClassName, DEFAULT_SETTINGS.spanClassName)) && {
             renderer: "span",
         }),

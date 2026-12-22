@@ -49,7 +49,7 @@ const meta = {
             control: "inline-radio",
             options: ["highlight", "span"],
             description:
-                '"highlight" uses the CSS Custom Highlight API and does not change the DOM. "span" wraps matches in `<span>` tags; old browsers always get them. Default "highlight", or "span" with your own `spanClassName` or `spanStyle`.',
+                '"highlight" uses the CSS Custom Highlight API and does not change the DOM. "span" wraps matches in `<span>` tags; old browsers always get them. Default "highlight", or "span" in Safari and with your own `spanClassName` or `spanStyle`.',
         },
         debounceMs: {
             control: { type: "number", min: 0, step: 100 },
@@ -176,11 +176,7 @@ export const HighlightRenderer: Story = {
     args: {
         searchString: "World",
         renderer: "highlight",
-        children: (
-            <div style={{ display: "flex", gap: 8 }}>
-                Hello World, the DOM stays untouched.
-            </div>
-        ),
+        children: <div>Hello World, the DOM stays untouched.</div>,
     },
 };
 

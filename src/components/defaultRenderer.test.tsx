@@ -1,7 +1,7 @@
 import React, { createRef } from "react";
 import { act, cleanup, render } from "@testing-library/react";
 import { createPortal } from "react-dom";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { HighlightSearchProviderHandle, SearchResult } from "../types";
 import HighlightSearchProvider from "./HighlightSearchProvider";
@@ -70,6 +70,40 @@ describe("default renderer", () => {
         );
         expect(spansIn(container)).toEqual(["b", "B"]);
         expect(warn).not.toHaveBeenCalled();
+    });
+
+    // Safari doesn't paint highlights in text next to a block, in flex and
+    // grid boxes, buttons and SVG
+    describe("in Safari", () => {
+        beforeEach(() => {
+            vi.spyOn(navigator, "vendor", "get").mockReturnValue(
+                "Apple Computer, Inc.",
+            );
+        });
+
+        test("uses tags", async () => {
+            const { container } = await renderAsync(
+                <HighlightSearchProvider searchString="b">
+                    <HighlightSearchWrapper>
+                        <p>a b</p>
+                    </HighlightSearchWrapper>
+                </HighlightSearchProvider>,
+            );
+            expect(spansIn(container)).toEqual(["b"]);
+            expect(highlighted("hlsearch-span-el")).toEqual([]);
+        });
+
+        test('uses the highlight API with renderer="highlight"', async () => {
+            const { container } = await renderAsync(
+                <HighlightSearchProvider searchString="b" renderer="highlight">
+                    <HighlightSearchWrapper>
+                        <p>a b</p>
+                    </HighlightSearchWrapper>
+                </HighlightSearchProvider>,
+            );
+            expect(spansIn(container)).toEqual([]);
+            expect(highlighted("hlsearch-span-el")).toEqual(["b"]);
+        });
     });
 
     test('renderer="span" switches to tags', async () => {

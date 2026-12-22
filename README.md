@@ -1,6 +1,6 @@
 # React Highlight Search
 
-Fast search highlighting for React. Finds text anywhere inside your components, highlights it with the [CSS Custom Highlight API](https://developer.mozilla.org/en-US/docs/Web/API/CSS_Custom_Highlight_API) without changing the DOM, and lets users move between the matches. Old browsers get `<span>` tags instead.
+Fast search highlighting for React. Finds text anywhere inside your components, highlights it with the [CSS Custom Highlight API](https://developer.mozilla.org/en-US/docs/Web/API/CSS_Custom_Highlight_API) without changing the DOM, and lets users move between the matches. Safari and old browsers get `<span>` tags instead.
 
 [![npm version](https://img.shields.io/npm/v/react-highlight-search.svg)](https://www.npmjs.com/package/react-highlight-search)
 [![bundle size](https://img.shields.io/bundlephobia/minzip/react-highlight-search)](https://bundlephobia.com/package/react-highlight-search)
@@ -17,7 +17,7 @@ Wrap any markup in `HighlightSearchWrapper`, pass a search string, and every mat
 ## Features
 
 - **Fast**: the browser paints the matches with the CSS Custom Highlight API, no elements are added. That is about twice as fast as wrapping them in tags: 7,700 matches in 1,100 rows take about 30 ms, painting included (measured in Chromium)
-- **Works in old browsers too**: they get `<span>` tags automatically, and you can [choose the mode](#renderers) yourself with `renderer`
+- **Works in Safari and old browsers too**: they get `<span>` tags automatically, and you can [choose the mode](#renderers) yourself with `renderer`
 - **Deep search**: finds text at any nesting level, also across inline elements like `Hello <b>World</b>`
 - **One search, many sections**: a provider collects the results of every wrapper, counts matches per section and keeps them in document order
 - **Built-in navigation**: `next()`, `prev()`, `goTo()` and the current match from a hook or a ref; the active match gets its own style, and moving to a match scrolls it into view
@@ -78,7 +78,7 @@ const App = () => {
 };
 ```
 
-The wrapper renders one `<div>` (change it with `as`) around its children. Matches get a light blue background, the active match an orange one. See [Styling](#styling) to change them, and [Renderers](#renderers) to choose between highlighting without DOM changes (the default) and `<span>` tags.
+The wrapper renders one `<div>` (change it with `as`) around its children. Matches get a light blue background, the active match an orange one. See [Styling](#styling) to change them, and [Renderers](#renderers) to choose between highlighting without DOM changes (the default, except in Safari) and `<span>` tags.
 
 ### Next.js and server rendering
 
@@ -210,7 +210,7 @@ The library never opens or shows hidden content itself. It tells you which group
 | `searchMinLength` | `number` | `1` | Minimum length of a term before it is searched. Applies to each term. |
 | `matchAcrossElements` | `"always" \| "inline" \| "never"` | `"inline"` | Whether a match can cross element boundaries. See [below](#matchacrosselements). |
 | `wordMatch` | `"anywhere" \| "wordStart" \| "word"` | `"anywhere"` | Match anywhere, from the start of a word, or whole words. See [below](#wordmatch). |
-| `renderer` | `"highlight" \| "span"` | `"highlight"` | How matches are shown: with the CSS Custom Highlight API, or in `<span>` tags. See [Renderers](#renderers). |
+| `renderer` | `"highlight" \| "span"` | `"highlight"`, `"span"` in Safari | How matches are shown: with the CSS Custom Highlight API, or in `<span>` tags. See [Renderers](#renderers). |
 | `debounceMs` | `number` | `0` | Wait this long after the last change of `searchString`. See [Debounce](#debounce). |
 | `ignoreSelector` | `string` | `"[data-hlsearch-ignore]"` | Subtrees matching this selector are not searched. |
 | `spanClassName` | `string` | `"hlsearch-span-el"` | Class of every match, or several separated by spaces. Your own classes use tags, see [Your own class names](#your-own-class-names). With `renderer="highlight"`, the name for `::highlight()`. |
@@ -336,7 +336,7 @@ Every match reports its `term` and `termIndex`, and gets the highlight name (or 
 
 ## Styling
 
-Override the default colors in your CSS. The first two rules style the default mode, the other two style the `<span>` tags, which old browsers get:
+Override the default colors in your CSS. The first two rules style the default mode, the other two style the `<span>` tags, which Safari and old browsers get, so keep both:
 
 ```css
 ::highlight(hlsearch-span-el) {
@@ -414,11 +414,12 @@ There are two ways to show matches, and `renderer` chooses between them, for a w
 | DOM | Not changed at all: no split text nodes, no gaps in flex layouts | Text nodes are split |
 | Styling | `::highlight(name)`: colors, `text-decoration`, `text-shadow` | Any CSS |
 | `match.spans` | Empty, use `match.range` | The tags of the match |
-| Browsers | Chrome and Edge 105+, Safari 17.2+, Firefox 140+ | All |
+| Browsers | Chrome and Edge 105+, Firefox 140+. Safari 17.2+ only in part, see below | All |
 
-Without `renderer`, the library uses `"highlight"` and switches to tags by itself in two cases:
+Without `renderer`, the library uses `"highlight"` and switches to tags by itself in three cases:
 
 - **The browser can't do it.** Old browsers get tags, also with `renderer="highlight"`. So does content rendered into another document, like an iframe or a popup window.
+- **The browser is Safari**, or any browser on iPhone and iPad, which all use Safari's engine. It has the API, but doesn't paint matches in text next to a block element, or directly inside a flex or grid box, a button or SVG ([WebKit bug 290307](https://bugs.webkit.org/show_bug.cgi?id=290307), [307455](https://bugs.webkit.org/show_bug.cgi?id=307455)). If your content has none of these, `renderer="highlight"` turns the faster mode on there too.
 - **You use [your own class names](#your-own-class-names) or [inline styles](#inline-styles)** (`spanClassName`, `activeClassName`, `spanStyle` or `activeStyle`), which need elements.
 
 Set `renderer="span"` when you want CSS that `::highlight()` doesn't support, or when your code needs the elements in `match.spans`.
@@ -481,7 +482,7 @@ Inside a provider, `refresh()` is also available from `useHighlightSearch()`. A 
 | `children: ReactElement` | `children: ReactNode`, several children and text are fine |
 | Two nested `<div>`s around the children | One element, `<div>` by default, set with `as`, takes HTML attributes |
 | `onMatchData` called twice per search (first with 0) | Called once per search |
-| Matches are always wrapped in `<span class="hlsearch-span-el">` | Default `renderer="highlight"`: no tags. With CSS for `.hlsearch-span-el`, add [`::highlight()` rules](#styling), or set `renderer="span"` for the 2.x behavior. With your own `spanClassName` nothing changes |
+| Matches are always wrapped in `<span class="hlsearch-span-el">` | Default `renderer="highlight"`: no tags, except in Safari and old browsers. With CSS for `.hlsearch-span-el`, add [`::highlight()` rules](#styling), or set `renderer="span"` for the 2.x behavior. With your own `spanClassName` nothing changes |
 | Matches cross every element boundary | Default `matchAcrossElements="inline"`: matches stay within inline content. Use `"always"` for the 2.x behavior |
 | Hand-made previous/next navigation | `HighlightSearchProvider` + `useHighlightSearch()` |
 | Type `OnMatchDataPropsType` | `SearchResult` |
