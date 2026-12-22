@@ -55,7 +55,6 @@ const SettingsTabsExample = () => {
             <HighlightSearchProvider
                 searchString={searchString}
                 onMatchData={result => setByGroup(result.byGroup)}
-                scrollToActive={false}
             >
                 <SearchBar
                     value={searchString}

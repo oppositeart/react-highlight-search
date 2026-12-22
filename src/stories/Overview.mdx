@@ -48,7 +48,7 @@ To search several sections at once, or to move between matches, put the wrappers
 
 - **One search for many sections.** The provider puts the matches of all wrappers in document order and counts them per section. It works with [accordions](?path=/docs/example-accordion-example--docs) and [tabs](?path=/docs/example-settings-tabs-example--docs), also with closed ones, as long as they stay mounted.
 - **Navigation.** `next()`, `prev()` and `goTo()` come from the `useHighlightSearch()` hook or from a ref. [See the story](?path=/story/example-highlightsearchprovider--jump-to-match)
-- **Scrolling.** By default the provider scrolls to the active match, also to the first one after a new search. Set your own options with `scrollToActive`, or turn it off with `false`. The search examples here turn it off and scroll only when you press ↑ or ↓. [See the story](?path=/story/example-highlightsearchprovider--scroll-to-active)
+- **Scrolling.** `next()`, `prev()` and `goTo()` scroll to the match. A new search never does, so the page doesn't jump while the user types. Set your own options with `scrollToActive`, or turn it off with `false`. [See the story](?path=/story/example-highlightsearchprovider--scroll-to-active)
 - **Changing content.** Highlights follow the content when it changes, and the active match stays the same when another section changes. [See the story](?path=/story/example-highlightsearchprovider--live-content)
 
 ## Styling

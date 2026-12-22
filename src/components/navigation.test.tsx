@@ -319,7 +319,7 @@ describe("navigation", () => {
         };
         await renderAsync(<App />);
         await nextFrame();
-        expect(log).toEqual(["active:a", "scroll:x"]);
+        expect(log).toEqual(["active:a"]);
         log.length = 0;
         scrollSpy.mockClear();
 
@@ -369,8 +369,10 @@ describe("navigation", () => {
     });
 
     test("custom scrollToActive options", async () => {
+        const ref = createRef<HighlightSearchProviderHandle>();
         await renderAsync(
             <HighlightSearchProvider
+                ref={ref}
                 searchString="x"
                 scrollToActive={{ block: "center" }}
             >
@@ -379,8 +381,71 @@ describe("navigation", () => {
                 </HighlightSearchWrapper>
             </HighlightSearchProvider>,
         );
+        await call(() => ref.current!.goTo(0));
         await nextFrame();
         expect(scrollSpy).toHaveBeenCalledWith({ block: "center" });
+    });
+
+    test("a new search or new content doesn't scroll", async () => {
+        const onActiveChange = vi.fn();
+        const view = (searchString: string, text: string) => (
+            <HighlightSearchProvider
+                searchString={searchString}
+                scrollToActive
+                onActiveChange={onActiveChange}
+            >
+                <HighlightSearchWrapper>
+                    <p>{text}</p>
+                </HighlightSearchWrapper>
+            </HighlightSearchProvider>
+        );
+        const { rerender } = await renderAsync(view("a", "a b"));
+        await nextFrame();
+        await rerender(view("b", "a b"));
+        await nextFrame();
+        await rerender(view("b", "none"));
+        await nextFrame();
+        await rerender(view("b", "b again"));
+        await nextFrame();
+
+        // The active match did change every time
+        expect(onActiveChange.mock.calls.map(([m]) => m?.text)).toEqual([
+            "a",
+            "b",
+            undefined,
+            "b",
+        ]);
+        expect(scrollSpy).not.toHaveBeenCalled();
+    });
+
+    test("going to the match that is already active scrolls to it", async () => {
+        const ref = createRef<HighlightSearchProviderHandle>();
+        const onActiveChange = vi.fn();
+        await renderAsync(
+            <HighlightSearchProvider
+                ref={ref}
+                searchString="x"
+                onActiveChange={onActiveChange}
+            >
+                <HighlightSearchWrapper>
+                    <p>only x</p>
+                </HighlightSearchWrapper>
+            </HighlightSearchProvider>,
+        );
+        await nextFrame();
+        onActiveChange.mockClear();
+
+        for (const go of [
+            () => ref.current!.goTo(0),
+            () => ref.current!.next(),
+            () => ref.current!.prev(),
+        ]) {
+            scrollSpy.mockClear();
+            await call(go);
+            await nextFrame();
+            expect(scrollSpy).toHaveBeenCalledTimes(1);
+        }
+        expect(onActiveChange).not.toHaveBeenCalled();
     });
 
     test("content rerun keeps current, clamped", async () => {

@@ -52,10 +52,9 @@ export const showCode = (code: string) => ({
 export const jsx = {
     // Print `ignoreCase={false}` too: by default false is left out
     useBooleanShorthandSyntax: false,
-    // Set only for the demo: action loggers and no scrolling on the docs page
+    // Action loggers, set only for the demo
     filterProps: (value: unknown, key: string) =>
-        value !== undefined &&
-        !["onMatchData", "onActiveChange", "scrollToActive"].includes(key),
+        value !== undefined && !["onMatchData", "onActiveChange"].includes(key),
 };
 
 export const shortenTrue = (code: string) => code.replace(/=\{true\}/g, "");

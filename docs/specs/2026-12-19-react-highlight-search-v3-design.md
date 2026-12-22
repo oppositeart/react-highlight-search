@@ -165,8 +165,10 @@ Called outside a provider it throws an error with a clear message.
   active match stays the same one if its own section did not change, even when matches appear or
   disappear before it (`current` follows it, no `onActiveChange`, no scroll). If its own section
   changed, `current` keeps its position, clamped to the new number of matches.
+- Only `next()`, `prev()` and `goTo()` scroll, also when the match is already the active one. A new
+  search does not scroll, so the page stays in place while the user types.
 - Order: on a change of the active match the provider adds `activeClassName` to its spans, calls
-  `onActiveChange(match)`, and only then scrolls, **after the app had a chance to render**
+  `onActiveChange(match)`, and only then `next()` / `prev()` / `goTo()` scroll, **after the app had a chance to render**
   (next animation frame after the resulting React update). This lets the app open the section or switch
   the tab first. If the match is still not visible at that point (an element with `display: none`
   on the way up), the provider does not scroll.

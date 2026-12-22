@@ -18,7 +18,7 @@ Wrap any markup in `HighlightSearchWrapper`, pass a search string, and every mat
 
 - **Deep search**: finds text at any nesting level, also across inline elements like `Hello <b>World</b>`
 - **One search, many sections**: a provider collects the results of every wrapper, counts matches per section and keeps them in document order
-- **Built-in navigation**: `next()`, `prev()`, `goTo()` and the current match from a hook or a ref; the active match gets its own class and is scrolled into view
+- **Built-in navigation**: `next()`, `prev()`, `goTo()` and the current match from a hook or a ref; the active match gets its own class, and moving to a match scrolls it into view
 - **Multiple terms**, each with its own class, so every word can have its own color
 - **Whole words or word starts**, with Unicode word boundaries (Cyrillic, Greek…)
 - **Literal matching**: characters like `.`, `(` or `$` are plain text; pass a `RegExp` when you want a pattern
@@ -179,14 +179,15 @@ const [byGroup, setByGroup] = useState({});
 </HighlightSearchProvider>
 ```
 
-The library never opens or shows hidden content itself. It tells you which group the active match is in, and opening the section or switching the tab is up to your app. It scrolls to the active match after your app had a chance to render (on the next animation frame), and only if the match is visible by then.
+The library never opens or shows hidden content itself. It tells you which group the active match is in, and opening the section or switching the tab is up to your app. When you move to a match, it scrolls there after your app had a chance to render (on the next animation frame), and only if the match is visible by then.
 
 ### How navigation works
 
 - `next()` and `prev()` move through all matches in document order and wrap around. `goTo(index)` jumps to a match; an index out of range is ignored.
 - When the search terms change, `current` goes back to `0` (or `-1` without matches).
 - When content changes in another section, the active match stays the same one and `current` follows it, without scrolling. When its own section changes, `current` keeps its position, limited to the new number of matches.
-- When the active match changes, the provider adds `activeClassName` to its spans, calls `onActiveChange(match)`, and then scrolls to it.
+- When the active match changes, the provider adds `activeClassName` to its spans and calls `onActiveChange(match)`.
+- Only `next()`, `prev()` and `goTo()` scroll. A new search doesn't, so the page doesn't jump while the user types. To scroll to the first match after a search, call `goTo(current)`: it scrolls to the match even if it is already the active one.
 
 ## Props
 
@@ -207,7 +208,7 @@ The library never opens or shows hidden content itself. It tells you which group
 | `spanStyle` | `CSSProperties` | | Inline style of the highlight spans. See [Inline styles](#inline-styles). |
 | `activeClassName` | `string` | `"hlsearch-span-el--active"` | Added to every span of the active match, in addition to `spanClassName`. Can be several classes too. |
 | `activeStyle` | `CSSProperties` | | Inline style of the active match, on top of `spanStyle`. |
-| `scrollToActive` | `boolean \| ScrollIntoViewOptions` | `{ block: "nearest" }` | Options for scrolling to the active match. `false` turns scrolling off. |
+| `scrollToActive` | `boolean \| ScrollIntoViewOptions` | `{ block: "nearest" }` | Options for the scrolling of `next()`, `prev()` and `goTo()`. `false` turns it off. |
 | `onMatchData` | `(result: SearchResult) => void` | | Called once per search, after all wrappers have finished. |
 | `onActiveChange` | `(match: Match \| null) => void` | | Called when the active match changes. |
 | `ref` | `HighlightSearchProviderHandle` | | `{ next(), prev(), goTo(index), refresh() }` |

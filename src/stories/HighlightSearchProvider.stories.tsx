@@ -2,11 +2,12 @@ import React from "react";
 import type { Meta, StoryObj } from "@storybook/react";
 import { fn } from "@storybook/test";
 
-import { HighlightSearchProvider, HighlightSearchWrapper } from "../components";
+import { HighlightSearchProvider } from "../components";
 
 import { jsx, withComponents } from "./showCode";
 import {
     LiveContentDemo,
+    LongText,
     MatchList,
     Navigator,
     RefreshDemo,
@@ -75,7 +76,7 @@ const meta = {
         scrollToActive: {
             control: "object",
             description:
-                '`ScrollIntoViewOptions` for the active match, `false` turns scrolling off. Default `{ block: "nearest" }`.',
+                '`ScrollIntoViewOptions` for `next()`, `prev()` and `goTo()`, `false` turns scrolling off. Default `{ block: "nearest" }`.',
         },
         onMatchData: {
             description:
@@ -88,8 +89,6 @@ const meta = {
     },
     args: {
         searchString: "view",
-        // Several stories share the docs page, so they must not scroll it
-        scrollToActive: false,
         onMatchData: fn(),
         onActiveChange: fn(),
     },
@@ -142,23 +141,12 @@ export const Refresh: Story = {
 };
 
 export const ScrollToActive: Story = {
-    // Not on the docs page: the provider scrolls to the first match
-    tags: ["!autodocs"],
+    parameters: showWith("Navigator", "LongText"),
     args: { scrollToActive: { block: "nearest", behavior: "smooth" } },
     render: args => (
         <HighlightSearchProvider {...args}>
             <Navigator />
-            <div className="demo-scroll-box">
-                <HighlightSearchWrapper>
-                    {Array.from({ length: 40 }, (_, i) => (
-                        <p key={i}>
-                            {i % 8 === 1
-                                ? `Line ${i + 1}: view this one`
-                                : `Line ${i + 1}`}
-                        </p>
-                    ))}
-                </HighlightSearchWrapper>
-            </div>
+            <LongText />
         </HighlightSearchProvider>
     ),
 };

@@ -141,9 +141,24 @@ export const RefreshDemo = (args: HighlightSearchProviderProps) => {
     );
 };
 
+export const LongText = () => (
+    <div className="demo-scroll-box">
+        <HighlightSearchWrapper>
+            {Array.from({ length: 40 }, (_, i) => (
+                <p key={i}>
+                    {i % 8 === 1
+                        ? `Line ${i + 1}: view this one`
+                        : `Line ${i + 1}`}
+                </p>
+            ))}
+        </HighlightSearchWrapper>
+    </div>
+);
+
 // Names for "Show code": the build shortens the function names
 Navigator.displayName = "Navigator";
 Sections.displayName = "Sections";
 MatchList.displayName = "MatchList";
 LiveContentDemo.displayName = "LiveContentDemo";
 RefreshDemo.displayName = "RefreshDemo";
+LongText.displayName = "LongText";

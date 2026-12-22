@@ -70,7 +70,6 @@ const ExampleWithSearch = () => {
                 wordMatch={wordMatch}
                 renderer={renderer}
                 debounceMs={debounceMs}
-                scrollToActive={false}
                 onMatchData={setResult}
             >
                 <div className="controls">

@@ -162,11 +162,9 @@ const HighlightSearchProvider = forwardRef<
         added: string[];
     }>({ spans: [], added: [] });
 
-    // Marks the active match and scrolls to it after the app had a chance
-    // to render what onActiveChange changed
+    // Marks the active match and reports it
     const activate = useCallback((match: Match | null, changed: boolean) => {
-        const { activeClassName: cls, scrollToActive: scroll } = latest.current;
-        const names = splitClassNames(cls);
+        const names = splitClassNames(latest.current.activeClassName);
         const spans = match?.spans || [];
         const previous = activeSpansRef.current;
 
@@ -195,16 +193,21 @@ const HighlightSearchProvider = forwardRef<
         }
         activeRef.current = match;
 
-        if (!changed) {
+        if (changed) {
+            latest.current.onActiveChange?.(match);
+        }
+    }, []);
+
+    // Only next(), prev() and goTo() scroll. A new search doesn't, so the
+    // page stays where it is while the user types
+    const scrollTo = useCallback((match: Match) => {
+        const { scrollToActive: scroll } = latest.current;
+
+        if (scroll === false) {
             return;
         }
 
-        latest.current.onActiveChange?.(match);
-
-        if (!match || scroll === false) {
-            return;
-        }
-
+        // After the app had a chance to render what onActiveChange changed
         requestAnimationFrame(() => {
             // A newer active match or a hidden one is not scrolled to
             if (
@@ -364,16 +367,21 @@ const HighlightSearchProvider = forwardRef<
             if (
                 !Number.isInteger(index) ||
                 index < 0 ||
-                index >= current.total ||
-                index === current.current
+                index >= current.total
             ) {
                 return;
             }
 
-            commit({ ...current, current: index });
-            activate(current.matches[index], true);
+            const match = current.matches[index];
+
+            // The active match can be scrolled away, so scroll to it as well
+            if (index !== current.current) {
+                commit({ ...current, current: index });
+                activate(match, true);
+            }
+            scrollTo(match);
         },
-        [activate, commit],
+        [activate, commit, scrollTo],
     );
 
     const step = useCallback(

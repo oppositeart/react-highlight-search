@@ -66,7 +66,6 @@ const AccordionExample = () => {
             <HighlightSearchProvider
                 searchString={searchString}
                 onMatchData={handleMatchData}
-                scrollToActive={false}
             >
                 <SearchBar
                     value={searchString}
