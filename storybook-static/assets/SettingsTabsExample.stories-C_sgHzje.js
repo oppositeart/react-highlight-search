@@ -1,10 +1,10 @@
-import{a as S,H as y,c as v}from"./showCode-D7YV8uGO.js";import{r as n,R as t}from"./index-Cp6HKLZC.js";import{S as T}from"./SearchBar-IjfA4bEb.js";import"./styles-CsKqvPb6.js";import{s as E}from"./SearchBar-BqCLWYfa.js";const l=[{id:"security",title:"Security",settings:["Two-factor authentication","Session timeout","Allowed IP addresses"]},{id:"performance",title:"Performance",settings:["Cache size","Background sync","Session prefetch"]},{id:"appearance",title:"Appearance",settings:["Theme","Font size","Compact mode"]},{id:"general",title:"General",settings:["Language","Time zone","Session language fallback"]}],p=()=>{const[r,g]=n.useState("session"),[s,i]=n.useState("security"),[o,u]=n.useState({}),b=e=>{e&&i(e.groupId)};return t.createElement("div",{className:"main-wrapper"},t.createElement("h3",null,"Settings tabs"),t.createElement("p",null,"Each tab is a ",t.createElement("code",null,"HighlightSearchWrapper"),". Inactive tabs are hidden with the ",t.createElement("code",null,"hidden")," attribute but stay mounted, so they are searched too."),t.createElement(S,{searchString:r,onMatchData:e=>u(e.byGroup),onActiveChange:b},t.createElement(T,{value:r,onChange:g}),t.createElement("div",{className:"tabs",role:"tablist"},l.map(e=>t.createElement("button",{key:e.id,type:"button",role:"tab","aria-selected":s===e.id,className:"tab",onClick:()=>i(e.id)},e.title,o[e.id]>0&&` • ${o[e.id]}`))),l.map(e=>t.createElement(y,{key:e.id,as:"section",role:"tabpanel",groupId:e.id,hidden:s!==e.id,className:"tab-panel"},t.createElement("h4",null,e.title),t.createElement("ul",null,e.settings.map(c=>t.createElement("li",{key:c},c)))))))},f=n.memo(p);p.__docgenInfo={description:"",methods:[],displayName:"SettingsTabsExample"};const A=`import React, { useState, memo } from "react";
+import{a as b,H as S,c as y}from"./showCode-D7YV8uGO.js";import{r as n,R as t}from"./index-Cp6HKLZC.js";import{S as T}from"./SearchBar-Dl39682t.js";import"./styles-CsKqvPb6.js";import{s as v}from"./SearchBar-brPXZyS7.js";const l=[{id:"security",title:"Security",settings:["Two-factor authentication","Session timeout","Allowed IP addresses"]},{id:"performance",title:"Performance",settings:["Cache size","Background sync","Session prefetch"]},{id:"appearance",title:"Appearance",settings:["Theme","Font size","Compact mode"]},{id:"general",title:"General",settings:["Language","Time zone","Session language fallback"]}],h=()=>{const[r,u]=n.useState("session"),[s,i]=n.useState("security"),[o,g]=n.useState({});return t.createElement("div",{className:"main-wrapper"},t.createElement("h3",null,"Settings tabs"),t.createElement("p",null,"Each tab is a ",t.createElement("code",null,"HighlightSearchWrapper"),". Inactive tabs are hidden with the ",t.createElement("code",null,"hidden")," attribute but stay mounted, so they are searched too."),t.createElement(b,{searchString:r,onMatchData:e=>g(e.byGroup),scrollToActive:!1},t.createElement(T,{value:r,onChange:u,onGoToMatch:e=>i(e.groupId)}),t.createElement("div",{className:"tabs",role:"tablist"},l.map(e=>t.createElement("button",{key:e.id,type:"button",role:"tab","aria-selected":s===e.id,className:"tab",onClick:()=>i(e.id)},e.title,o[e.id]>0&&` • ${o[e.id]}`))),l.map(e=>t.createElement(S,{key:e.id,as:"section",role:"tabpanel",groupId:e.id,hidden:s!==e.id,className:"tab-panel"},t.createElement("h4",null,e.title),t.createElement("ul",null,e.settings.map(c=>t.createElement("li",{key:c},c)))))))},E=n.memo(h);h.__docgenInfo={description:"",methods:[],displayName:"SettingsTabsExample"};const f=`import React, { useState, memo } from "react";
 
 import {
     HighlightSearchProvider,
     HighlightSearchWrapper,
 } from "../../components";
-import { GroupId, Match } from "../../types";
+import { GroupId } from "../../types";
 
 import SearchBar from "./SearchBar";
 
@@ -38,17 +38,11 @@ const TABS = [
 ];
 
 // All tabs stay mounted; inactive ones are hidden. Tabs with matches get a
-// counter, and ↑/↓ switches the tab when the next match is in another one.
+// counter. Typing doesn't switch the tab, only ↑/↓ does.
 const SettingsTabsExample = () => {
     const [searchString, setSearchString] = useState("session");
     const [activeTab, setActiveTab] = useState<GroupId>("security");
     const [byGroup, setByGroup] = useState<Record<GroupId, number>>({});
-
-    const handleActiveChange = (match: Match | null) => {
-        if (match) {
-            setActiveTab(match.groupId);
-        }
-    };
 
     return (
         <div className="main-wrapper">
@@ -61,9 +55,13 @@ const SettingsTabsExample = () => {
             <HighlightSearchProvider
                 searchString={searchString}
                 onMatchData={result => setByGroup(result.byGroup)}
-                onActiveChange={handleActiveChange}
+                scrollToActive={false}
             >
-                <SearchBar value={searchString} onChange={setSearchString} />
+                <SearchBar
+                    value={searchString}
+                    onChange={setSearchString}
+                    onGoToMatch={match => setActiveTab(match.groupId)}
+                />
                 <div className="tabs" role="tablist">
                     {TABS.map(tab => (
                         <button
@@ -102,6 +100,6 @@ const SettingsTabsExample = () => {
 };
 
 export default memo(SettingsTabsExample);
-`,w={title:"Example/Settings Tabs Example",component:f,parameters:{layout:"centered",...v({"SettingsTabsExample.tsx":A,"SearchBar.tsx":E})},tags:["autodocs"],argTypes:{}},a={args:{}};var h,m,d;a.parameters={...a.parameters,docs:{...(h=a.parameters)==null?void 0:h.docs,source:{originalSource:`{
+`,I={title:"Example/Settings Tabs Example",component:E,parameters:{layout:"centered",...y({"SettingsTabsExample.tsx":f,"SearchBar.tsx":v})},tags:["autodocs"],argTypes:{}},a={args:{}};var m,p,d;a.parameters={...a.parameters,docs:{...(m=a.parameters)==null?void 0:m.docs,source:{originalSource:`{
   args: {}
-}`,...(d=(m=a.parameters)==null?void 0:m.docs)==null?void 0:d.source}}};const I=["Primary"];export{a as Primary,I as __namedExportsOrder,w as default};
+}`,...(d=(p=a.parameters)==null?void 0:p.docs)==null?void 0:d.source}}};const w=["Primary"];export{a as Primary,w as __namedExportsOrder,I as default};

@@ -1,4 +1,4 @@
-import{a as y,H as A,c as x}from"./showCode-D7YV8uGO.js";import{r as o,R as n}from"./index-Cp6HKLZC.js";import{S as w}from"./SearchBar-IjfA4bEb.js";import"./styles-CsKqvPb6.js";import{s as b}from"./SearchBar-BqCLWYfa.js";const R=[{id:"agents",title:"Agents",items:["View Agents","Create Agents","Delete Agents"]},{id:"reports",title:"Reports",items:["View Reports","Export Reports","Schedule Reports"]},{id:"billing",title:"Billing",items:["View Invoices","Update payment method","Export Invoices"]},{id:"settings",title:"Settings",items:["Manage users","Manage roles","Audit log"]}],h=()=>{const[c,m]=o.useState("view"),[g,i]=o.useState({}),[s,u]=o.useState({}),S=e=>i(t=>({...t,[e]:!r(e)})),r=e=>g[e]??s[e]>0,v=e=>{e&&i(t=>({...t,[e.groupId]:!0}))},E=e=>{u(e.byGroup),i({})};return n.createElement("div",{className:"main-wrapper"},n.createElement("h3",null,"Accordion"),n.createElement("p",null,"Every section is its own ",n.createElement("code",null,"HighlightSearchWrapper")," ","with a ",n.createElement("code",null,"groupId"),". The provider counts matches per section and moves through all of them in document order."),n.createElement(y,{searchString:c,onMatchData:E,onActiveChange:v},n.createElement(w,{value:c,onChange:m}),n.createElement("div",{className:"accordion"},R.map(e=>n.createElement("div",{key:e.id,className:"accordion-section"},n.createElement("button",{type:"button",className:"accordion-header","aria-expanded":r(e.id),onClick:()=>S(e.id)},r(e.id)?"▾":"▸"," ",e.title,s[e.id]>0&&` • ${s[e.id]}`),n.createElement(A,{as:"ul",groupId:e.id,hidden:!r(e.id),className:"accordion-body"},e.items.map(t=>n.createElement("li",{key:t},t))))))))},f=o.memo(h);h.__docgenInfo={description:"",methods:[],displayName:"AccordionExample"};const I=`import React, { useState, memo } from "react";
+import{a as y,H as A,c as x}from"./showCode-D7YV8uGO.js";import{r as a,R as n}from"./index-Cp6HKLZC.js";import{S as w}from"./SearchBar-Dl39682t.js";import"./styles-CsKqvPb6.js";import{s as G}from"./SearchBar-brPXZyS7.js";const b=[{id:"agents",title:"Agents",items:["View Agents","Create Agents","Delete Agents"]},{id:"reports",title:"Reports",items:["View Reports","Export Reports","Schedule Reports"]},{id:"billing",title:"Billing",items:["View Invoices","Update payment method","Export Invoices"]},{id:"settings",title:"Settings",items:["Manage users","Manage roles","Audit log"]}],h=()=>{const[c,m]=a.useState("view"),[g,i]=a.useState({}),[s,u]=a.useState({}),S=e=>i(t=>({...t,[e]:!o(e)})),o=e=>g[e]??s[e]>0,E=e=>i(t=>({...t,[e.groupId]:!0})),v=e=>{u(e.byGroup),i({})};return n.createElement("div",{className:"main-wrapper"},n.createElement("h3",null,"Accordion"),n.createElement("p",null,"Every section is its own ",n.createElement("code",null,"HighlightSearchWrapper")," ","with a ",n.createElement("code",null,"groupId"),". The provider counts matches per section and moves through all of them in document order."),n.createElement(y,{searchString:c,onMatchData:v,scrollToActive:!1},n.createElement(w,{value:c,onChange:m,onGoToMatch:E}),n.createElement("div",{className:"accordion"},b.map(e=>n.createElement("div",{key:e.id,className:"accordion-section"},n.createElement("button",{type:"button",className:"accordion-header","aria-expanded":o(e.id),onClick:()=>S(e.id)},o(e.id)?"▾":"▸"," ",e.title,s[e.id]>0&&` • ${s[e.id]}`),n.createElement(A,{as:"ul",groupId:e.id,hidden:!o(e.id),className:"accordion-body"},e.items.map(t=>n.createElement("li",{key:t},t))))))))},R=a.memo(h);h.__docgenInfo={description:"",methods:[],displayName:"AccordionExample"};const f=`import React, { useState, memo } from "react";
 
 import {
     HighlightSearchProvider,
@@ -35,7 +35,7 @@ const CATEGORIES = [
 
 // One wrapper per accordion section. Collapsed sections stay mounted
 // (hidden), so they are searched too. Sections with matches open, and the
-// section of the active match opens when ↑/↓ moves into it.
+// section of a match opens when ↑/↓ goes to it.
 const AccordionExample = () => {
     const [searchString, setSearchString] = useState("view");
     const [opened, setOpened] = useState<Record<string, boolean>>({});
@@ -46,11 +46,8 @@ const AccordionExample = () => {
 
     const isOpen = (id: string) => opened[id] ?? byGroup[id] > 0;
 
-    const handleActiveChange = (match: Match | null) => {
-        if (match) {
-            setOpened(prev => ({ ...prev, [match.groupId]: true }));
-        }
-    };
+    const handleGoToMatch = (match: Match) =>
+        setOpened(prev => ({ ...prev, [match.groupId]: true }));
 
     const handleMatchData = (result: SearchResult) => {
         setByGroup(result.byGroup);
@@ -69,9 +66,13 @@ const AccordionExample = () => {
             <HighlightSearchProvider
                 searchString={searchString}
                 onMatchData={handleMatchData}
-                onActiveChange={handleActiveChange}
+                scrollToActive={false}
             >
-                <SearchBar value={searchString} onChange={setSearchString} />
+                <SearchBar
+                    value={searchString}
+                    onChange={setSearchString}
+                    onGoToMatch={handleGoToMatch}
+                />
                 <div className="accordion">
                     {CATEGORIES.map(category => (
                         <div key={category.id} className="accordion-section">
@@ -105,6 +106,6 @@ const AccordionExample = () => {
 };
 
 export default memo(AccordionExample);
-`,M={title:"Example/Accordion Example",component:f,parameters:{layout:"centered",...x({"AccordionExample.tsx":I,"SearchBar.tsx":b})},tags:["autodocs"],argTypes:{}},a={args:{}};var d,p,l;a.parameters={...a.parameters,docs:{...(d=a.parameters)==null?void 0:d.docs,source:{originalSource:`{
+`,H={title:"Example/Accordion Example",component:R,parameters:{layout:"centered",...x({"AccordionExample.tsx":f,"SearchBar.tsx":G})},tags:["autodocs"],argTypes:{}},r={args:{}};var d,p,l;r.parameters={...r.parameters,docs:{...(d=r.parameters)==null?void 0:d.docs,source:{originalSource:`{
   args: {}
-}`,...(l=(p=a.parameters)==null?void 0:p.docs)==null?void 0:l.source}}};const N=["Primary"];export{a as Primary,N as __namedExportsOrder,M as default};
+}`,...(l=(p=r.parameters)==null?void 0:p.docs)==null?void 0:l.source}}};const N=["Primary"];export{r as Primary,N as __namedExportsOrder,H as default};
