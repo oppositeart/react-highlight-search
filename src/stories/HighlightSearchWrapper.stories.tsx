@@ -2,12 +2,15 @@ import React from "react";
 import type { Meta, StoryObj } from "@storybook/react";
 import { fn } from "@storybook/test";
 import { HighlightSearchWrapper } from "../components";
+import { jsx, shortenTrue } from "./showCode";
 
 const meta = {
     title: "Example/HighlightSearchWrapper",
     component: HighlightSearchWrapper,
     parameters: {
         layout: "centered",
+        jsx,
+        docs: { source: { transform: shortenTrue } },
     },
     tags: ["autodocs"],
     argTypes: {

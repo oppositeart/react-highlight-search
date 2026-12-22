@@ -1,54 +1,30 @@
-import React, { useState } from "react";
+import React from "react";
 import type { Meta, StoryObj } from "@storybook/react";
 import { fn } from "@storybook/test";
 
+import { HighlightSearchProvider, HighlightSearchWrapper } from "../components";
+
+import { jsx, withComponents } from "./showCode";
 import {
-    HighlightSearchProvider,
-    HighlightSearchProviderProps,
-    HighlightSearchWrapper,
-} from "../components";
-import { useHighlightSearch } from "../hooks/useHighlightSearch";
+    LiveContentDemo,
+    MatchList,
+    Navigator,
+    RefreshDemo,
+    Sections,
+} from "./usageExample/ProviderDemos";
+import demosSource from "./usageExample/ProviderDemos.tsx?raw";
 
-import "./usageExample/styles.css";
-
-const Navigator = () => {
-    const { total, current, next, prev } = useHighlightSearch();
-
-    return (
-        <div className="search-bar">
-            <button type="button" disabled={!total} onClick={prev}>
-                ↑ prev()
-            </button>
-            <button type="button" disabled={!total} onClick={next}>
-                ↓ next()
-            </button>
-            <span className="match-position" aria-live="polite">
-                {total ? current + 1 : 0} of {total}
-            </span>
-        </div>
-    );
-};
-
-const Sections = () => (
-    <>
-        <HighlightSearchWrapper as="section" groupId="agents">
-            <h4>Agents</h4>
-            <p>
-                View agents, create agents, <b>vi</b>ew logs
-            </p>
-        </HighlightSearchWrapper>
-        <HighlightSearchWrapper as="section" groupId="reports">
-            <h4>Reports</h4>
-            <p>View reports, export reports, preview</p>
-        </HighlightSearchWrapper>
-    </>
-);
+const showWith = (...names: string[]) => ({
+    docs: { source: { transform: withComponents(demosSource, names) } },
+});
 
 const meta = {
     title: "Example/HighlightSearchProvider",
     component: HighlightSearchProvider,
     parameters: {
         layout: "centered",
+        jsx,
+        ...showWith("Navigator", "Sections"),
     },
     tags: ["autodocs"],
     argTypes: {
@@ -144,28 +120,8 @@ export const SeveralClassNames: Story = {
     },
 };
 
-const MatchList = () => {
-    const { matches, current, goTo } = useHighlightSearch();
-
-    return (
-        <ol className="match-list">
-            {matches.map((match, index) => (
-                <li key={index}>
-                    <button
-                        type="button"
-                        aria-current={index === current}
-                        onClick={() => goTo(index)}
-                    >
-                        goTo({index})
-                    </button>{" "}
-                    “{match.text}” in {match.groupId}
-                </li>
-            ))}
-        </ol>
-    );
-};
-
 export const JumpToMatch: Story = {
+    parameters: showWith("MatchList", "Sections"),
     render: args => (
         <HighlightSearchProvider {...args}>
             <MatchList />
@@ -174,86 +130,13 @@ export const JumpToMatch: Story = {
     ),
 };
 
-const LiveContentDemo = (args: HighlightSearchProviderProps) => {
-    const [messages, setMessages] = useState(1);
-
-    return (
-        <HighlightSearchProvider {...args}>
-            <p className="example-section-note">
-                Go to a match in Reports, then change the messages above it. The
-                same match stays active, only its number changes.
-            </p>
-            <div className="search-bar">
-                <button type="button" onClick={() => setMessages(messages + 1)}>
-                    Add a message
-                </button>
-                <button
-                    type="button"
-                    disabled={!messages}
-                    onClick={() => setMessages(messages - 1)}
-                >
-                    Remove a message
-                </button>
-            </div>
-            <Navigator />
-            <HighlightSearchWrapper as="section" groupId="messages">
-                <h4>Messages</h4>
-                <ul>
-                    {Array.from({ length: messages }, (_, i) => (
-                        <li key={i}>Message {i + 1}: please view this</li>
-                    ))}
-                </ul>
-            </HighlightSearchWrapper>
-            <HighlightSearchWrapper as="section" groupId="reports">
-                <h4>Reports</h4>
-                <p>View reports, export reports, preview</p>
-            </HighlightSearchWrapper>
-        </HighlightSearchProvider>
-    );
-};
-
 export const LiveContent: Story = {
+    parameters: showWith("Navigator", "LiveContentDemo"),
     render: args => <LiveContentDemo {...args} />,
 };
 
-const RefreshButton = () => {
-    const { refresh } = useHighlightSearch();
-
-    return (
-        <button type="button" onClick={refresh}>
-            refresh()
-        </button>
-    );
-};
-
-const RefreshDemo = (args: HighlightSearchProviderProps) => {
-    const [stacked, setStacked] = useState(false);
-
-    return (
-        <HighlightSearchProvider {...args}>
-            <p className="example-section-note">
-                New content is searched automatically. A change made only by CSS
-                can’t be seen: stack the words, and they are no longer one
-                phrase, but the match stays until you call{" "}
-                <code>refresh()</code>.
-            </p>
-            <div className="search-bar">
-                <button type="button" onClick={() => setStacked(!stacked)}>
-                    {stacked ? "Put in one line" : "Stack the words"}
-                </button>
-                <RefreshButton />
-            </div>
-            <Navigator />
-            <div className={stacked ? "demo-stacked" : undefined}>
-                <HighlightSearchWrapper>
-                    <span>Hello</span> <span>World</span>
-                </HighlightSearchWrapper>
-            </div>
-        </HighlightSearchProvider>
-    );
-};
-
 export const Refresh: Story = {
+    parameters: showWith("Navigator", "RefreshButton", "RefreshDemo"),
     args: { searchString: "Hello World" },
     render: args => <RefreshDemo {...args} />,
 };

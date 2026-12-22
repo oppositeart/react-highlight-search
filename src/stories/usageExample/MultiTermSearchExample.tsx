@@ -26,7 +26,7 @@ const parseTerms = (value: string) =>
 // One color per term. Separate rules for spans and ::highlight(), so a
 // browser without ::highlight() support still applies the span rules.
 // The active rule comes last, so it wins over the term colors.
-const TERM_COLORS_CSS = `.hlsearch-term-0 { background-color: #ffe066; }
+export const TERM_COLORS_CSS = `.hlsearch-term-0 { background-color: #ffe066; }
 .hlsearch-term-1 { background-color: #b2f2bb; }
 .hlsearch-term-2 { background-color: #fcc2d7; }
 .hlsearch-span-el--active { background-color: #ff9f1c; }
