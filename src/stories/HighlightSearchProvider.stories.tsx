@@ -13,6 +13,7 @@ import {
     RefreshDemo,
     ScrollOnSearchDemo,
     Sections,
+    StartAtFirstDemo,
 } from "./usageExample/ProviderDemos";
 import demosSource from "./usageExample/ProviderDemos.tsx?raw";
 
@@ -161,4 +162,9 @@ export const ScrollOnSearch: Story = {
     parameters: showWith("Navigator", "LongText", "ScrollOnSearchDemo"),
     args: { searchString: "", scrollOnSearch: true },
     render: args => <ScrollOnSearchDemo {...args} />,
+};
+
+export const StartAtFirst: Story = {
+    parameters: showWith("StepButtons", "StartAtFirstDemo"),
+    render: args => <StartAtFirstDemo {...args} />,
 };

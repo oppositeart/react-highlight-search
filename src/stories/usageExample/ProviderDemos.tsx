@@ -179,6 +179,75 @@ export const ScrollOnSearchDemo = (args: HighlightSearchProviderProps) => {
     );
 };
 
+export const StartAtFirstDemo = (args: HighlightSearchProviderProps) => {
+    const [searchString, setSearchString] = useState("view");
+    const [isOpen, setIsOpen] = useState(true);
+
+    return (
+        <HighlightSearchProvider
+            {...args}
+            searchString={searchString}
+            onActiveChange={match => {
+                if (match?.groupId === "agents") {
+                    setIsOpen(true);
+                }
+            }}
+        >
+            <p className="example-section-note">
+                Close Agents, which has match 1, and press one of the buttons.
+                Only the first step after a search is different, so start a new
+                search to try again.
+            </p>
+            <div className="search-bar">
+                <button type="button" onClick={() => setIsOpen(!isOpen)}>
+                    {isOpen ? "Close Agents" : "Open Agents"}
+                </button>
+                <button
+                    type="button"
+                    onClick={() =>
+                        setSearchString(
+                            searchString === "view" ? "create" : "view",
+                        )
+                    }
+                >
+                    Search for “{searchString === "view" ? "create" : "view"}”
+                </button>
+            </div>
+            <StepButtons />
+            <HighlightSearchWrapper
+                as="section"
+                groupId="agents"
+                hidden={!isOpen}
+            >
+                <h4>Agents</h4>
+                <p>View agents, create agents</p>
+            </HighlightSearchWrapper>
+            <HighlightSearchWrapper as="section" groupId="reports">
+                <h4>Reports</h4>
+                <p>View reports, create reports</p>
+            </HighlightSearchWrapper>
+        </HighlightSearchProvider>
+    );
+};
+
+export const StepButtons = () => {
+    const { total, current, next } = useHighlightSearch();
+
+    return (
+        <div className="search-bar">
+            <button type="button" onClick={() => next({ startAtFirst: true })}>
+                next({"{ startAtFirst: true }"})
+            </button>
+            <button type="button" onClick={() => next()}>
+                next()
+            </button>
+            <span className="match-position" aria-live="polite">
+                {total ? current + 1 : 0} of {total}
+            </span>
+        </div>
+    );
+};
+
 // Names for "Show code": the build shortens the function names
 Navigator.displayName = "Navigator";
 Sections.displayName = "Sections";
@@ -187,3 +256,4 @@ LiveContentDemo.displayName = "LiveContentDemo";
 RefreshDemo.displayName = "RefreshDemo";
 LongText.displayName = "LongText";
 ScrollOnSearchDemo.displayName = "ScrollOnSearchDemo";
+StartAtFirstDemo.displayName = "StartAtFirstDemo";

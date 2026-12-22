@@ -114,7 +114,7 @@ import {
 | `onMatchData` | `(data: SearchResult) => void` | | Once per search, after all wrappers have finished |
 | `onActiveChange` | `(match: Match \| null) => void` | | When the active match changes |
 | `children` | `ReactNode` | | |
-| `ref` | `HighlightSearchProviderHandle` | | `{ next(), prev(), goTo(i), refresh() }` |
+| `ref` | `HighlightSearchProviderHandle` | | `{ next(options?), prev(options?), goTo(i), refresh() }` |
 
 Wrappers inside the provider inherit all search settings. A wrapper may override any of them for itself.
 
@@ -171,6 +171,8 @@ Called outside a provider it throws an error with a clear message.
   scrolls to its first match; the first render and content changes never scroll.
 - After a search, the first `next()` / `prev()` goes to the first match if it is rendered but out of view,
   so it is not skipped. Not with `scrollToActive={false}`.
+  `next({ startAtFirst: true })` also goes to a first match in a closed section and calls `onActiveChange`
+  with it again, so the app can open it. `startAtFirst: false` always goes on to the next match.
 - Order: on a change of the active match the provider adds `activeClassName` to its spans, calls
   `onActiveChange(match)`, and only then `next()` / `prev()` / `goTo()` scroll, **after the app had a chance to render**
   (next animation frame after the resulting React update). This lets the app open the section or switch

@@ -1,6 +1,6 @@
 import { createContext } from "react";
 
-import { GroupId, SearchResult, SearchSettings } from "../types";
+import { GroupId, SearchResult, SearchSettings, Step } from "../types";
 import { GroupResult } from "./results";
 
 // Why a group searched: the first search after mount, a change of its terms
@@ -25,8 +25,8 @@ export type RegistryContextValue = {
 };
 
 export type NavigationValue = SearchResult & {
-    next(): void;
-    prev(): void;
+    next: Step;
+    prev: Step;
     goTo(index: number): void;
     refresh(): void;
 };

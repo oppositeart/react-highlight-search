@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, SyntheticEvent } from "react";
 
 // A string is matched literally, a RegExp with its own flags
 export type SearchTerm = string | RegExp;
@@ -54,9 +54,20 @@ export type HighlightSearchWrapperHandle = {
     refresh(): void;
 };
 
+export type StepOptions = {
+    // What the first step after a search does when the first match can't be
+    // seen. Not set: goes to it if it is off the screen. true: also if it is
+    // in a closed section, and calls onActiveChange so the app can open it.
+    // false: always goes on to the next match
+    startAtFirst?: boolean;
+};
+
+// Also takes an event, which is ignored, so onClick={next} works
+export type Step = (options?: StepOptions | SyntheticEvent | Event) => void;
+
 export type HighlightSearchProviderHandle = {
-    next(): void;
-    prev(): void;
+    next: Step;
+    prev: Step;
     goTo(index: number): void;
     refresh(): void;
 };

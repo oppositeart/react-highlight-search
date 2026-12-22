@@ -30,6 +30,8 @@ import {
     SearchResult,
     SearchSettings,
     SearchStringType,
+    Step,
+    StepOptions,
 } from "../types";
 import {
     GroupEntry,
@@ -399,30 +401,44 @@ const HighlightSearchProvider = forwardRef<
     );
 
     const step = useCallback(
-        (delta: number) => {
+        (delta: number, options?: Parameters<Step>[0]) => {
             const { total, current, matches } = stateRef.current;
 
             if (!total) {
                 return;
             }
 
-            // A new search doesn't scroll, so its first match can be off the
-            // screen: the first step goes there instead of skipping it. Not
-            // in a hidden section, which scrolling can't show
-            const { range } = matches[current];
-            const isFirstStop =
-                !movedRef.current &&
-                latest.current.scrollToActive !== false &&
-                range.getClientRects().length > 0 &&
-                !isInView(range);
+            // A new search doesn't scroll, so its first match may be out of
+            // sight: the first step goes there instead of skipping it
+            if (!movedRef.current) {
+                const active = matches[current];
+                // An event has no startAtFirst: onClick={next}
+                const startAtFirst = (options as StepOptions)?.startAtFirst;
 
-            goTo(isFirstStop ? current : (current + delta + total) % total);
+                if (!active.range.getClientRects().length) {
+                    if (startAtFirst) {
+                        // It is the active match already, but the app has to
+                        // open its section
+                        latest.current.onActiveChange?.(active);
+                        goTo(current);
+                        return;
+                    }
+                } else if (
+                    startAtFirst !== false &&
+                    latest.current.scrollToActive !== false &&
+                    !isInView(active.range)
+                ) {
+                    goTo(current);
+                    return;
+                }
+            }
+            goTo((current + delta + total) % total);
         },
         [goTo],
     );
 
-    const next = useCallback(() => step(1), [step]);
-    const prev = useCallback(() => step(-1), [step]);
+    const next = useCallback<Step>(options => step(1, options), [step]);
+    const prev = useCallback<Step>(options => step(-1, options), [step]);
 
     // Reruns every group, e.g. after a change the MutationObserver can't see
     const refresh = useCallback(() => {

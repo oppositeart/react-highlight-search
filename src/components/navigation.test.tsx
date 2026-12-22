@@ -597,6 +597,105 @@ describe("navigation", () => {
             expect(hookValue.current).toBe(2);
         });
 
+        test("startAtFirst: false always goes on", async () => {
+            const { ref, search } = await setup();
+            await call(() => ref.current!.next({ startAtFirst: false }));
+            expect(hookValue.current).toBe(1);
+            await search("y");
+            await call(() => ref.current!.prev({ startAtFirst: false }));
+            expect(hookValue.current).toBe(2);
+        });
+
+        test("startAtFirst: true goes on when match 1 is on the screen", async () => {
+            const { ref } = await setup({}, 0);
+            await call(() => ref.current!.next({ startAtFirst: true }));
+            expect(hookValue.current).toBe(1);
+        });
+
+        test("next as a click handler ignores the event", async () => {
+            const Next = () => (
+                <button onClick={useHighlightSearch().next}>next</button>
+            );
+            const { getByText } = await renderAsync(
+                <HighlightSearchProvider searchString="x">
+                    <Status />
+                    <Next />
+                    <HighlightSearchWrapper>
+                        <p>x x</p>
+                    </HighlightSearchWrapper>
+                </HighlightSearchProvider>,
+            );
+            await call(() => getByText("next").click());
+            expect(hookValue.current).toBe(1);
+        });
+
+        // Match 1 is in section "a", which the user closed after the search
+        const setupClosed = async (
+            props: Partial<
+                React.ComponentProps<typeof HighlightSearchProvider>
+            > = {},
+        ) => {
+            const ref = createRef<HighlightSearchProviderHandle>();
+            let close!: () => void;
+            const App = () => {
+                const [open, setOpen] = useState(true);
+                close = () => setOpen(false);
+                return (
+                    <HighlightSearchProvider
+                        ref={ref}
+                        searchString="x"
+                        onActiveChange={match => {
+                            log.push("active:" + match?.groupId);
+                            if (match?.groupId === "a") {
+                                setOpen(true);
+                            }
+                        }}
+                        {...props}
+                    >
+                        <Status />
+                        <HighlightSearchWrapper groupId="a" hidden={!open}>
+                            <p>x</p>
+                        </HighlightSearchWrapper>
+                        <HighlightSearchWrapper groupId="b">
+                            <p>x</p>
+                        </HighlightSearchWrapper>
+                    </HighlightSearchProvider>
+                );
+            };
+            await renderAsync(<App />);
+            await call(() => close());
+            await nextFrame();
+            log.length = 0;
+            return ref;
+        };
+
+        test("goes on when match 1 is in a closed section", async () => {
+            const ref = await setupClosed();
+            await call(() => ref.current!.next());
+            await nextFrame();
+            expect(hookValue.current).toBe(1);
+            expect(log).toEqual(["active:b", "scroll:x"]);
+        });
+
+        test("startAtFirst: true lets the app open a closed section", async () => {
+            const ref = await setupClosed();
+            await call(() => ref.current!.next({ startAtFirst: true }));
+            await nextFrame();
+            expect(hookValue.current).toBe(0);
+            expect(log).toEqual(["active:a", "scroll:x"]);
+
+            await call(() => ref.current!.next({ startAtFirst: true }));
+            expect(hookValue.current).toBe(1);
+        });
+
+        test("startAtFirst: true opens a closed section without scrolling too", async () => {
+            const ref = await setupClosed({ scrollToActive: false });
+            await call(() => ref.current!.prev({ startAtFirst: true }));
+            await nextFrame();
+            expect(hookValue.current).toBe(0);
+            expect(log).toEqual(["active:a"]);
+        });
+
         test("goes on with scrollToActive={false}", async () => {
             const { ref } = await setup({ scrollToActive: false });
             await call(() => ref.current!.next());
