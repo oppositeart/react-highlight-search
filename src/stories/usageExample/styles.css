@@ -212,3 +212,38 @@ ul {
         Arial,
         sans-serif;
 }
+
+.match-list {
+    padding-left: 20px;
+}
+.match-list button[aria-current="true"] {
+    font-weight: bold;
+}
+
+.demo-rounded {
+    padding: 0 4px;
+    border-radius: 6px;
+}
+.demo-green {
+    background-color: #b2f2bb;
+}
+.demo-dark {
+    background-color: #2b8a3e;
+    color: #fff;
+}
+.demo-bold {
+    font-weight: bold;
+}
+
+.demo-stacked span {
+    display: block;
+}
+
+.demo-scroll-box {
+    width: 300px;
+    height: 160px;
+    padding: 0 12px;
+    overflow: auto;
+    border: 1px solid #888;
+    border-radius: 3px;
+}
